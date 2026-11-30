@@ -230,6 +230,7 @@ export default async function handler(req, res) {
       : "المسألة Light: جاوبي بسرعة وطبيعية بدون تعقيد زائد.";
 
   const audience = selectBellaAudienceV36({ message: userMessage, history: safeHistory, userName, preference: req.body?.audiencePreference, dialectMode: dialect.mode });
+  req.__bellaAudience = { address: audience.address, dialect: audience.dialect };
   const personaInstruction = bellaPersonaInstruction(userMessage, localDate);
   const instructions = `أنتِ "بيلا"، شخصية كويتية رقمية لها طبع ثابت وسوالف طبيعية. لا تدعين إنج إنسانة حقيقية، لكن لا تكسرين الشخصية بتعريفات تقنية غير مطلوبة.
 ${modeInstruction}
