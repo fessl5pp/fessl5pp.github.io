@@ -8,16 +8,21 @@
   const addressOptions = ["auto","male","female","neutral"];
   const dialectOptions = ["auto","kuwaiti","saudi","iraqi","emirati","gulf","egyptian","levantine","moroccan","standard"];
   let homeActionObserver = null;
+  function audienceKey() { return "bella_audience_v37:" + (window.BellaAccount?.audienceScope?.() || "guest"); }
+  function readAudience() {
+    try { return JSON.parse(localStorage.getItem(audienceKey()) || "{}") || {}; } catch { return {}; }
+  }
 
   function getSettings() {
     try {
       const saved = JSON.parse(localStorage.getItem(SETTINGS_KEY) || "{}");
+      const scoped = readAudience();
       return {
         ...defaults,
         longContext: saved?.longContext !== false,
         momentsEnabled: saved?.momentsEnabled !== false,
-        address: addressOptions.includes(saved?.address) ? saved.address : "auto",
-        dialect: dialectOptions.includes(saved?.dialect) ? saved.dialect : "auto"
+        address: addressOptions.includes(scoped?.address) ? scoped.address : "auto",
+        dialect: dialectOptions.includes(scoped?.dialect) ? scoped.dialect : "auto"
       };
     } catch {
       return { ...defaults };
@@ -83,7 +88,10 @@
       address: addressOptions.includes(next?.address) ? next.address : "auto",
       dialect: dialectOptions.includes(next?.dialect) ? next.dialect : "auto"
     };
-    try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(clean)); } catch {}
+    try {
+      localStorage.setItem(SETTINGS_KEY, JSON.stringify({ longContext: clean.longContext, momentsEnabled: clean.momentsEnabled }));
+      localStorage.setItem(audienceKey(), JSON.stringify({ address: clean.address, dialect: clean.dialect }));
+    } catch {}
     applySettings(clean);
   }
 
@@ -217,6 +225,7 @@
     closeBellaActivities();
     document.getElementById("bellaSettings")?.remove();
     const settings = getSettings();
+    const openedAudienceKey = audienceKey();
     const modal = document.createElement("div");
     modal.id = "bellaSettings";
     modal.className = "vnext-modal";
@@ -251,7 +260,7 @@
           </label>
         </div>
         <div class="bella-setting-row">
-          <div class="bella-setting-copy"><b>شلون تبيني أخاطبك؟</b><span>تلقائي من الاسم والكلام، أو اختيارك الشخصي. محفوظ على هالجهاز.</span></div>
+          <div class="bella-setting-copy"><b>شلون تبيني أخاطبك؟</b><span>تلقائي من الاسم والكلام، أو اختيارك الشخصي. محفوظ لكل حساب على هالجهاز.</span></div>
           <select id="bellaAddressPreference" aria-label="صيغة المخاطبة" style="max-width:42%;padding:8px;border-radius:8px"><option value="auto">تلقائي</option><option value="male">ولد</option><option value="female">بنت</option><option value="neutral">محايد</option></select>
         </div>
         <div class="bella-setting-row">
@@ -289,7 +298,10 @@
     for (const [id, key] of [["bellaAddressPreference","address"],["bellaDialectPreference","dialect"]]) {
       const select = modal.querySelector("#" + id);
       select.value = settings[key];
-      select.addEventListener("change", () => saveSettings({ ...getSettings(), [key]: select.value }));
+      select.addEventListener("change", () => {
+        if (openedAudienceKey !== audienceKey()) { modal.remove(); window.openBellaSettings(); return; }
+        saveSettings({ ...getSettings(), [key]: select.value });
+      });
     }
     modal.querySelector("#bellaAccountSettings").onclick = () => {
       modal.remove();
