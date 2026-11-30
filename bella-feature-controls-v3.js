@@ -113,7 +113,8 @@
   }
 
   function applyGlobalControls() {
-    try { window.BellaMoments?.setEnabled?.(enabled("moments")); } catch {}
+    // Reconcile instead of overwriting local consent on every DOM mutation.
+    try { window.BellaUI?.syncMoments?.(); } catch {}
 
     const voice = document.getElementById("bellaVoiceToggle");
     if (voice) {
@@ -249,6 +250,8 @@
           };
           body.personaRevision = Math.max(1, Number(personaStyle.revision) || 1);
         }
+        const audienceSettings = window.BellaUI?.getSettings?.();
+        if (audienceSettings) body.audiencePreference = { address: audienceSettings.address, dialect: audienceSettings.dialect };
         body.rolloutSubject = rolloutSubject();
         return baseFetch(input, { ...init, body: JSON.stringify(body) });
       } catch {

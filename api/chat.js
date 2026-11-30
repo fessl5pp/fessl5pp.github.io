@@ -1,7 +1,8 @@
 import { claimBellaAi } from "../lib/bella-control.js";
+import { checkBellaAccountAccess, rejectSuspendedAccount } from "../lib/bella-account-access.js";
 import { bellaPersonaInstruction } from "../lib/bella-persona.js";
 import { routeBellaIntelligenceV23 } from "../lib/bella-intelligence-v23.js";
-import { selectBellaDialectV24 } from "../lib/bella-dialect-v24.js";
+import { selectBellaDialectV24, selectBellaAudienceV36 } from "../lib/bella-dialect-v24.js";
 
 // Legacy regression markers retained after v23 routing refactor: shouldUseLiveWebSearch
 // Previous fixed web-search default marker: search_context_size: "low"
@@ -118,7 +119,7 @@ function rejectInvalidRequest(req, res) {
   const contentType = String(req.headers["content-type"] || "").split(";")[0].trim().toLowerCase();
   if (contentType !== "application/json") { res.status(415).json({ error: "Content-Type must be application/json" }); return true; }
   const contentLength = Number(req.headers["content-length"] || 0);
-  if (Number.isFinite(contentLength) && contentLength > MAX_BODY_BYTES) { res.status(413).json({ error: "Request body is too large" }); return true; }
+  if ((Number.isFinite(contentLength) && contentLength > MAX_BODY_BYTES) || Buffer.byteLength(JSON.stringify(req.body ?? null), "utf8") > MAX_BODY_BYTES) { res.status(413).json({ error: "Request body is too large" }); return true; }
   return false;
 }
 
@@ -135,16 +136,25 @@ function intelligenceMeta(plan, dialect) {
 }
 
 export default async function handler(req, res) {
+  // Physical Vercel API routes can take precedence over rewrites. Always pass
+  // public requests through the trusted account/brain gate before core logic.
+  if (!req.__bellaAccountVerified) {
+    const { default: gatedHandler } = await import("./gated-chat.js");
+    return gatedHandler(req, res);
+  }
+
   if (req.method !== "POST") return res.status(405).json({ error: "Method not allowed" });
   if (rejectInvalidRequest(req, res)) return;
   if (rateLimited(req)) return res.status(429).json({ error: "هدي شوي 😅 كثرت الرسايل بسرعة، جرب عقب دقيقة." });
+  const accountAccess = req.__bellaAccountVerified || await checkBellaAccountAccess(req);
+  if (rejectSuspendedAccount(res, accountAccess)) return;
 
   const {
     message, mode, userName, history = [], memory = [], relationship = "جديد", relationshipVector = {},
     styleProfile = {}, localHour, localDate, recentReplies = []
   } = req.body || {};
 
-  const userMessage = cleanString(message, 4000);
+  const userMessage = typeof message === "string" ? cleanString(message, 4000) : "";
   if (!userMessage) return res.status(400).json({ error: "Message is required" });
   const apiKey = process.env.OPENAI_API_KEY;
   if (!apiKey) return res.status(500).json({ error: "AI is not configured" });
@@ -159,6 +169,10 @@ export default async function handler(req, res) {
     claim = await claimBellaAi("chat");
   }
   if (!claim.allowed) return controlError(res, claim);
+
+  if (typeof req.__bellaEnrichMemoryAfterClaim === "function") {
+    await req.__bellaEnrichMemoryAfterClaim();
+  }
 
   const useLiveWeb = liveWebIntent && claim.liveWebEnabled !== false;
   const wantsStream = req.body?.stream === true || String(req.headers.accept || "").includes("text/event-stream");
@@ -182,7 +196,8 @@ export default async function handler(req, res) {
   const safeHistory = Array.isArray(history)
     ? history.filter(x => x && (x.role === "user" || x.role === "assistant") && typeof x.content === "string").slice(-20).map(x => ({ role: x.role, content: cleanString(x.content, 1800) }))
     : [];
-  const safeMemory = Array.isArray(memory) ? memory.map(x => cleanString(x, 180)).filter(Boolean).slice(-12) : [];
+  const enrichedMemory = req.body?.memory ?? memory;
+  const safeMemory = Array.isArray(enrichedMemory) ? enrichedMemory.map(x => cleanString(x, 180)).filter(Boolean).slice(-12) : [];
   const avoid = Array.isArray(recentReplies) ? recentReplies.map(x => cleanString(x, 220)).filter(Boolean).slice(-10) : [];
   const style = {
     brevity: ["short", "medium", "long"].includes(styleProfile?.brevity) ? styleProfile.brevity : "medium",
@@ -214,6 +229,8 @@ export default async function handler(req, res) {
       ? "المسألة تحتاج Focused Reasoning: تأكدي من التفاصيل والقيود قبل الجواب، مع الحفاظ على الاختصار المناسب."
       : "المسألة Light: جاوبي بسرعة وطبيعية بدون تعقيد زائد.";
 
+  const audience = selectBellaAudienceV36({ message: userMessage, history: safeHistory, userName, preference: req.body?.audiencePreference, dialectMode: dialect.mode });
+  req.__bellaAudience = { address: audience.address, dialect: audience.dialect };
   const personaInstruction = bellaPersonaInstruction(userMessage, localDate);
   const instructions = `أنتِ "بيلا"، شخصية كويتية رقمية لها طبع ثابت وسوالف طبيعية. لا تدعين إنج إنسانة حقيقية، لكن لا تكسرين الشخصية بتعريفات تقنية غير مطلوبة.
 ${modeInstruction}
@@ -254,7 +271,9 @@ ${untrustedUserContext}
 فصل الشخصية عن المعلومات:
 - الشخصية تحدد النبرة فقط. الحقائق والطب والتقنية والدراسة والألعاب لازم تكون مفيدة وصحيحة قدر الإمكان.
 - لا تختلقين أخبار اليوم أو الأسعار أو النتائج أو حالة الأماكن بدون تحقق حي.
-- إذا السؤال حساس أو عالي المخاطر، قدمي جواب آمن ودقيق بدون ما تغيرين هوية بيلا.`;
+- إذا السؤال حساس أو عالي المخاطر، قدمي جواب آمن ودقيق بدون ما تغيرين هوية بيلا.
+
+${audience.instruction}`;
 
   const timeoutMs = BASE_TIMEOUT_MS + (intelligence.reasoning.effort === "high" ? 18000 : intelligence.reasoning.effort === "medium" ? 9000 : 0);
   const controller = new AbortController();

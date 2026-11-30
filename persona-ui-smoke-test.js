@@ -23,7 +23,7 @@ assert.ok(persona.includes('عادة صفر إلى اثنين تكفي'), 'emoji
 assert.ok(persona.includes('لا تبدين كل مرة بـ«امبيه»'), 'reply openings must vary instead of becoming repetitive');
 assert.ok(persona.includes('«شو»، «كتير»، «أوي»، «إزاي»، «عايزة»، «لسه»'), 'persona must explicitly block Levantine/Egyptian leakage in Bella-authored chat');
 assert.ok(persona.includes('«جذي» على «كذا»') && persona.includes('«چنّه»'), 'Kuwaiti orthography preference must be explicit');
-assert.ok(persona.includes('الاستثناء فقط إذا كنتِ تقتبسين أو تترجمين'), 'other dialect words must remain allowed only when quoting/translating/explaining');
+assert.ok(persona.includes('عند اختيار الكويتية') && persona.includes('نظام تكيّف المخاطبة') && persona.includes('الكويتية هي الأساس'), 'Kuwaiti default must remain while explicit audience dialect adaptation is supported');
 assert.ok(persona.includes('النغزة تجي حول الجواب، مو بدل الجواب'), 'playful teasing must never replace the actual answer');
 
 assert.ok(chat.includes('bellaPersonaInstruction'), 'chat API must load the canonical Bella persona');
