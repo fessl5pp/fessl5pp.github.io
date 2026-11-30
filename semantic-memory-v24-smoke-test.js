@@ -79,6 +79,24 @@ const dialectTestSource = `${dialect.replace(/export function /g, 'function ')}\
 const dialectSandbox = {};
 vm.runInNewContext(dialectTestSource, dialectSandbox);
 const selectDialect = dialectSandbox.__dialect;
+
+const audienceSandbox = {};
+vm.runInNewContext(dialect.replace(/export function /g, 'function ') + '\nthis.selectAudience=selectBellaAudienceV36;', audienceSandbox);
+const audience = audienceSandbox.selectAudience;
+ok(audience({userName:'محمد',message:'هلا'}).address === 'male', 'male name hint');
+ok(audience({userName:'مريم',message:'هلا'}).address === 'female', 'female name hint');
+ok(audience({userName:'نور',message:'هلا'}).address === 'neutral', 'ambiguous name remains neutral');
+ok(audience({userName:'محمد',message:'أنا بنت'}).address === 'female', 'current correction beats name');
+ok(audience({userName:'مريم',message:'هلا',preference:{address:'male'}}).address === 'male', 'manual address beats name');
+ok(audience({userName:'محمد',message:'شلونج'}).address === 'male', 'addressing Bella is not evidence of user gender');
+ok(audience({message:'عايز اعرف ازاي اعمل كده'}).dialect === 'egyptian', 'Egyptian dialect');
+ok(audience({message:'بدي اعرف شو صار هلأ'}).dialect === 'levantine', 'Levantine dialect');
+ok(audience({message:'هسه شكد اكدر اسوي'}).dialect === 'iraqi', 'Iraqi dialect');
+ok(audience({message:'وش ابغى اسوي',preference:{dialect:'kuwaiti'}}).dialect === 'kuwaiti', 'manual dialect wins');
+ok(audience({message:'Translate this',dialectMode:'preserve-language'}).instruction.includes('لغة الطلب'), 'translation language is preserved');
+must(chat, 'selectBellaAudienceV36', 'audience selector must be wired into chat');
+must(chat, '${audience.instruction}', 'audience instruction must reach the model');
+
 ok(typeof selectDialect === 'function', 'contextual dialect selector is unavailable.');
 ok(selectDialect({ message: 'هلا شلونج', relationshipVector: { familiarity: 80, playfulness: 50 } }).mode === 'kuwaiti-social', 'social chat should use natural Kuwaiti mode.');
 ok(selectDialect({ message: 'حلل لي خطأ API في Supabase', reasoning: { tier: 'deep' } }).mode === 'clear-technical', 'technical reasoning should reduce dialect stuffing.');
