@@ -119,7 +119,7 @@ function rejectInvalidRequest(req, res) {
   const contentType = String(req.headers["content-type"] || "").split(";")[0].trim().toLowerCase();
   if (contentType !== "application/json") { res.status(415).json({ error: "Content-Type must be application/json" }); return true; }
   const contentLength = Number(req.headers["content-length"] || 0);
-  if (Number.isFinite(contentLength) && contentLength > MAX_BODY_BYTES) { res.status(413).json({ error: "Request body is too large" }); return true; }
+  if ((Number.isFinite(contentLength) && contentLength > MAX_BODY_BYTES) || Buffer.byteLength(JSON.stringify(req.body ?? null), "utf8") > MAX_BODY_BYTES) { res.status(413).json({ error: "Request body is too large" }); return true; }
   return false;
 }
 
@@ -154,7 +154,7 @@ export default async function handler(req, res) {
     styleProfile = {}, localHour, localDate, recentReplies = []
   } = req.body || {};
 
-  const userMessage = cleanString(message, 4000);
+  const userMessage = typeof message === "string" ? cleanString(message, 4000) : "";
   if (!userMessage) return res.status(400).json({ error: "Message is required" });
   const apiKey = process.env.OPENAI_API_KEY;
   if (!apiKey) return res.status(500).json({ error: "AI is not configured" });
@@ -169,6 +169,10 @@ export default async function handler(req, res) {
     claim = await claimBellaAi("chat");
   }
   if (!claim.allowed) return controlError(res, claim);
+
+  if (typeof req.__bellaEnrichMemoryAfterClaim === "function") {
+    await req.__bellaEnrichMemoryAfterClaim();
+  }
 
   const useLiveWeb = liveWebIntent && claim.liveWebEnabled !== false;
   const wantsStream = req.body?.stream === true || String(req.headers.accept || "").includes("text/event-stream");
@@ -192,7 +196,8 @@ export default async function handler(req, res) {
   const safeHistory = Array.isArray(history)
     ? history.filter(x => x && (x.role === "user" || x.role === "assistant") && typeof x.content === "string").slice(-20).map(x => ({ role: x.role, content: cleanString(x.content, 1800) }))
     : [];
-  const safeMemory = Array.isArray(memory) ? memory.map(x => cleanString(x, 180)).filter(Boolean).slice(-12) : [];
+  const enrichedMemory = req.body?.memory ?? memory;
+  const safeMemory = Array.isArray(enrichedMemory) ? enrichedMemory.map(x => cleanString(x, 180)).filter(Boolean).slice(-12) : [];
   const avoid = Array.isArray(recentReplies) ? recentReplies.map(x => cleanString(x, 220)).filter(Boolean).slice(-10) : [];
   const style = {
     brevity: ["short", "medium", "long"].includes(styleProfile?.brevity) ? styleProfile.brevity : "medium",
