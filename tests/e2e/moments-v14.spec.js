@@ -3,12 +3,12 @@ const { test, expect } = require('@playwright/test');
 async function boot(page) {
   const errors = [];
   page.on('pageerror', error => errors.push(error.message));
-  await page.route(url => url.includes('/rest/v1/bella_moments_config?'), route => route.fulfill({
+  await page.route(url => url.pathname === '/rest/v1/bella_moments_config', route => route.fulfill({
     status: 200,
     contentType: 'application/json',
     body: JSON.stringify([{ remote_enabled: true, enabled_categories: ['normal','night','gaming'], rare_chance: 0.12, legendary_chance: 0.02, global_intensity: 'normal' }])
   }));
-  await page.route(url => url.includes('/rest/v1/bella_moments?'), route => route.fulfill({
+  await page.route(url => url.pathname === '/rest/v1/bella_moments', route => route.fulfill({
     status: 200,
     contentType: 'application/json',
     body: JSON.stringify([{ id: '11111111-1111-1111-1111-111111111111', text: 'يقولون هذي إشاعة Remote حق اختبار v14 👀', category: 'normal', tier: 'common', source: 'manual', pinned_until: null, created_at: new Date().toISOString() }])
