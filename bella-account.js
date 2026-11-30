@@ -711,6 +711,7 @@
     syncNow,
     isSignedIn: () => Boolean(user?.id && session?.access_token),
     displayName: () => cleanName(profile?.display_name || ""),
+    audienceScope: () => user?.id && session?.access_token ? "account:" + user.id : "guest",
     email: () => user?.email || "",
     status: () => ({ signedIn: Boolean(user?.id), name: cleanName(profile?.display_name || ""), email: user?.email || "", booted })
   });
