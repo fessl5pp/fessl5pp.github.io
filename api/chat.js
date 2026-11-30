@@ -2,7 +2,7 @@ import { claimBellaAi } from "../lib/bella-control.js";
 import { checkBellaAccountAccess, rejectSuspendedAccount } from "../lib/bella-account-access.js";
 import { bellaPersonaInstruction } from "../lib/bella-persona.js";
 import { routeBellaIntelligenceV23 } from "../lib/bella-intelligence-v23.js";
-import { selectBellaDialectV24 } from "../lib/bella-dialect-v24.js";
+import { selectBellaDialectV24, selectBellaAudienceV36 } from "../lib/bella-dialect-v24.js";
 
 // Legacy regression markers retained after v23 routing refactor: shouldUseLiveWebSearch
 // Previous fixed web-search default marker: search_context_size: "low"
@@ -229,6 +229,7 @@ export default async function handler(req, res) {
       ? "المسألة تحتاج Focused Reasoning: تأكدي من التفاصيل والقيود قبل الجواب، مع الحفاظ على الاختصار المناسب."
       : "المسألة Light: جاوبي بسرعة وطبيعية بدون تعقيد زائد.";
 
+  const audience = selectBellaAudienceV36({ message: userMessage, history: safeHistory, userName, preference: req.body?.audiencePreference, dialectMode: dialect.mode });
   const personaInstruction = bellaPersonaInstruction(userMessage, localDate);
   const instructions = `أنتِ "بيلا"، شخصية كويتية رقمية لها طبع ثابت وسوالف طبيعية. لا تدعين إنج إنسانة حقيقية، لكن لا تكسرين الشخصية بتعريفات تقنية غير مطلوبة.
 ${modeInstruction}
@@ -269,7 +270,9 @@ ${untrustedUserContext}
 فصل الشخصية عن المعلومات:
 - الشخصية تحدد النبرة فقط. الحقائق والطب والتقنية والدراسة والألعاب لازم تكون مفيدة وصحيحة قدر الإمكان.
 - لا تختلقين أخبار اليوم أو الأسعار أو النتائج أو حالة الأماكن بدون تحقق حي.
-- إذا السؤال حساس أو عالي المخاطر، قدمي جواب آمن ودقيق بدون ما تغيرين هوية بيلا.`;
+- إذا السؤال حساس أو عالي المخاطر، قدمي جواب آمن ودقيق بدون ما تغيرين هوية بيلا.
+
+${audience.instruction}`;
 
   const timeoutMs = BASE_TIMEOUT_MS + (intelligence.reasoning.effort === "high" ? 18000 : intelligence.reasoning.effort === "medium" ? 9000 : 0);
   const controller = new AbortController();
