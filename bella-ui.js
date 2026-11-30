@@ -88,11 +88,21 @@
     suggestions.replaceChildren();
   }
 
+  // Local consent, owner feature flags and Safe Mode must all permit ambient moments.
+  function syncMoments(settings = getSettings()) {
+    const allowed = settings.momentsEnabled !== false
+      && window.BellaFeatureControlsV3?.enabled?.("moments") !== false
+      && window.BellaResilienceV22?.safeMode?.() !== true;
+    const moments = window.BellaMoments;
+    if (moments && moments.isEnabled?.() !== allowed) moments.setEnabled?.(allowed);
+    return allowed;
+  }
+
   function applySettings(settings = getSettings()) {
     organizeHomeActions();
     cleanLegacySuggestions();
     window.BellaContext?.setEnabled?.(settings.longContext !== false);
-    window.BellaMoments?.setEnabled?.(settings.momentsEnabled !== false);
+    syncMoments(settings);
   }
 
   function runAction(name, ...args) {
@@ -299,6 +309,7 @@
 
   window.BellaUI = Object.freeze({
     getSettings,
+    syncMoments,
     applySettings,
     organizeHomeActions,
     ensureAccountHomeAction,
