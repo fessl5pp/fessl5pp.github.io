@@ -113,7 +113,8 @@
   }
 
   function applyGlobalControls() {
-    try { window.BellaMoments?.setEnabled?.(enabled("moments")); } catch {}
+    // Reconcile instead of overwriting local consent on every DOM mutation.
+    try { window.BellaUI?.syncMoments?.(); } catch {}
 
     const voice = document.getElementById("bellaVoiceToggle");
     if (voice) {
