@@ -58,7 +58,7 @@ function exposeMetacognitionDiagnostics(req, res, plan, telemetryState, goalThre
     const successfulReply = res.statusCode >= 200 && res.statusCode < 300 && payload && typeof payload.reply === "string";
     let review = { reply: successfulReply ? payload.reply : "", applied: false, reason: plan.critic?.enabled ? "not-run" : "not-selected", tier: plan.critic?.tier || "none" };
 
-    if (successfulReply && plan.critic?.enabled) {
+    if (successfulReply && plan.critic?.enabled && payload.liveWeb !== true) {
       const criticStartedAt = Date.now();
       review = await reviewBellaAnswerV27({
         apiKey: process.env.OPENAI_API_KEY,
@@ -162,12 +162,15 @@ export default async function handler(req, res) {
 
   // v30 durable-memory retrieval can use v31's expanded retrieval query for short follow-ups,
   // while the actual user message remains untouched. Failure is non-blocking.
-  try {
-    req.bellaSemanticMemoryV30 = await enrichBellaSemanticMemoryV30(req);
-  } catch {
-    req.bellaSemanticMemoryV30 = { active: false, reason: "degraded", version: "v30" };
-  }
-  req.bellaSemanticMemoryV24 = req.bellaSemanticMemoryV30;
+  // Defer paid embeddings until the core handler validates and claims the request.
+  req.__bellaEnrichMemoryAfterClaim = async () => {
+    try {
+      req.bellaSemanticMemoryV30 = await enrichBellaSemanticMemoryV30(req);
+    } catch {
+      req.bellaSemanticMemoryV30 = { active: false, reason: "degraded", version: "v30" };
+    }
+    req.bellaSemanticMemoryV24 = req.bellaSemanticMemoryV30;
+  };
 
   const rolloutSubject = String(req.body?.rolloutSubject || "server-control").replace(/\u0000/g, "").trim().slice(0, 120) || "server-control";
   const resiliencePromise = primeBellaResilienceRuntimeV22(rolloutSubject, false).catch(() => null);
