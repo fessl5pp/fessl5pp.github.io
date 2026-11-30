@@ -75,6 +75,17 @@ const social = runtime.buildBellaConversationBrainV35({ message: 'هلا شلو�
 assert.strictEqual(social.dialogueAct, 'social', 'casual greeting must stay social');
 assert.strictEqual(social.targetModelTier, 'luna', 'simple social chat must stay on the fast model');
 
+const arabicJoiners = runtime.buildBellaConversationBrainV35({ message: 'قارن بين الخيارين وبعدين اشرح الفرق وبعدها عطيني الخطوات', plan: baseLuna });
+assert.strictEqual(arabicJoiners.intentCount, 3, 'Arabic joiners without punctuation must count distinct requests');
+const decorated = runtime.buildBellaConversationBrainV35({ message: 'كَمِّل', history: [{ role: 'user', content: 'اشرح الدرس' }], plan: baseLuna });
+assert.strictEqual(decorated.dialogueAct, 'continue', 'Arabic vowel marks must not block followup recognition');
+const newTopic = runtime.buildBellaConversationBrainV35({ message: 'كم عمر الأرض', history: [{ role: 'user', content: 'ابي بيدروك فقط' }], goalThread: {mode:'new'}, plan: baseLuna });
+assert.deepStrictEqual(newTopic.constraints, [], 'new topics must not inherit unrelated constraints');
+
+const chat = fs.readFileSync('api/chat.js', 'utf8');
+assert.ok(chat.indexOf('if (!claim.allowed) return controlError(res, claim);') < chat.indexOf('await req.__bellaEnrichMemoryAfterClaim();'), 'paid memory must follow the quota gate');
+assert.ok(chat.includes('const enrichedMemory = req.body?.memory ?? memory'), 'retrieved memory must reach the generation context');
+
 const upgraded = runtime.applyBellaConversationPlanningV35(baseLuna, troubleshooting);
 assert.strictEqual(upgraded.release, 'v35', 'enhanced plan must expose v35');
 assert.strictEqual(upgraded.model.tier, 'terra', 'focused conversation plan must upgrade top-level model');
