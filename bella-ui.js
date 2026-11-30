@@ -4,7 +4,9 @@
   const SETTINGS_KEY = "bella_ui_settings_v1";
   // Legacy regression marker only: randomSuggestions: false. The old suggestion
   // setting and its word banks are fully retired from the actual UI/state.
-  const defaults = { longContext: true, momentsEnabled: true };
+  const defaults = { longContext: true, momentsEnabled: true, address: "auto", dialect: "auto" };
+  const addressOptions = ["auto","male","female","neutral"];
+  const dialectOptions = ["auto","kuwaiti","saudi","iraqi","emirati","gulf","egyptian","levantine","moroccan","standard"];
   let homeActionObserver = null;
 
   function getSettings() {
@@ -13,7 +15,9 @@
       return {
         ...defaults,
         longContext: saved?.longContext !== false,
-        momentsEnabled: saved?.momentsEnabled !== false
+        momentsEnabled: saved?.momentsEnabled !== false,
+        address: addressOptions.includes(saved?.address) ? saved.address : "auto",
+        dialect: dialectOptions.includes(saved?.dialect) ? saved.dialect : "auto"
       };
     } catch {
       return { ...defaults };
@@ -75,7 +79,9 @@
   function saveSettings(next) {
     const clean = {
       longContext: next?.longContext !== false,
-      momentsEnabled: next?.momentsEnabled !== false
+      momentsEnabled: next?.momentsEnabled !== false,
+      address: addressOptions.includes(next?.address) ? next.address : "auto",
+      dialect: dialectOptions.includes(next?.dialect) ? next.dialect : "auto"
     };
     try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(clean)); } catch {}
     applySettings(clean);
@@ -244,6 +250,14 @@
             <span class="bella-switch-track"></span>
           </label>
         </div>
+        <div class="bella-setting-row">
+          <div class="bella-setting-copy"><b>شلون تبيني أخاطبك؟</b><span>تلقائي من الاسم والكلام، أو اختيارك الشخصي. محفوظ على هالجهاز.</span></div>
+          <select id="bellaAddressPreference" aria-label="صيغة المخاطبة" style="max-width:42%;padding:8px;border-radius:8px"><option value="auto">تلقائي</option><option value="male">ولد</option><option value="female">بنت</option><option value="neutral">محايد</option></select>
+        </div>
+        <div class="bella-setting-row">
+          <div class="bella-setting-copy"><b>لهجة بيلا معاك</b><span>تلقائي حسب سوالفك أو اختار اللهجة بنفسك.</span></div>
+          <select id="bellaDialectPreference" aria-label="اللهجة" style="max-width:42%;padding:8px;border-radius:8px"><option value="auto">تلقائي</option><option value="kuwaiti">كويتية</option><option value="saudi">سعودية</option><option value="iraqi">عراقية</option><option value="emirati">إماراتية</option><option value="gulf">خليجية</option><option value="egyptian">مصرية</option><option value="levantine">شامية</option><option value="moroccan">مغربية</option><option value="standard">فصحى</option></select>
+        </div>
         <div class="bella-settings-tools">
           <button id="bellaAccountSettings">👤 الحساب</button>
           <button id="bellaThemeSettings">🎨 الثيم</button>
@@ -272,6 +286,11 @@
       next.longContext = event.target.checked;
       saveSettings(next);
     });
+    for (const [id, key] of [["bellaAddressPreference","address"],["bellaDialectPreference","dialect"]]) {
+      const select = modal.querySelector("#" + id);
+      select.value = settings[key];
+      select.addEventListener("change", () => saveSettings({ ...getSettings(), [key]: select.value }));
+    }
     modal.querySelector("#bellaAccountSettings").onclick = () => {
       modal.remove();
       window.BellaAccount?.open?.();
