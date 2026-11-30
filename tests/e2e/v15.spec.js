@@ -38,7 +38,7 @@ test('v15 Brain and layered memory enrich short Kuwaiti chat', async ({ page }) 
   expect(result.seriousPayload.brainContext.teasingLevel).toBe(0);
   expect(result.seriousPayload.styleProfile.humor).toBe(0);
   expect(result.memoryPayload.memory.some(x => x.includes('مؤقت للجلسة فقط'))).toBe(true);
-  expect(result.brain.version).toBe(3);
+  expect(result.brain.version).toBe(4);
   expect(result.antiRepeat.version).toBe(2);
   expect(errors).toEqual([]);
 });
