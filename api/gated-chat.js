@@ -65,6 +65,7 @@ function exposeMetacognitionDiagnostics(req, res, plan, telemetryState, goalThre
         message: req.body?.message,
         history: Array.isArray(req.body?.history) ? req.body.history : [],
         draft: payload.reply,
+        audience: req.__bellaAudience,
         plan
       });
       markBellaBrainCriticV29(telemetryState, review, Date.now() - criticStartedAt);
