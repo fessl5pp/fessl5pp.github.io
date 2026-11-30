@@ -94,6 +94,16 @@ ok(audience({message:'بدي اعرف شو صار هلأ'}).dialect === 'levanti
 ok(audience({message:'هسه شكد اكدر اسوي'}).dialect === 'iraqi', 'Iraqi dialect');
 ok(audience({message:'وش ابغى اسوي',preference:{dialect:'kuwaiti'}}).dialect === 'kuwaiti', 'manual dialect wins');
 ok(audience({message:'Translate this',dialectMode:'preserve-language'}).instruction.includes('لغة الطلب'), 'translation language is preserved');
+ok(audience({userName:'Mariam',message:'هلا'}).address === 'female', 'Latin name hint');
+ok(audience({userName:'محمد',message:'انا مو ولد'}).address === 'neutral', 'negative correction must stop name assumption');
+ok(audience({message:'تمام',history:[{role:'user',content:'عايز اعرف ازاي اعمل كده'}]}).dialect === 'egyptian', 'short acknowledgement retains established dialect');
+ok(audience({message:'كلميني باللهجة العراقية',preference:{dialect:'kuwaiti'}}).dialect === 'iraqi', 'current spoken dialect request overrides preference');
+ok(audience({message:'اي',history:[{role:'user',content:'كلميني باللهجة المغربية'}]}).dialect === 'moroccan', 'explicit dialect carries through conversation');
+ok(audience({message:'اي',history:[{role:'assistant',content:'أنا بنت'}],userName:'محمد'}).address === 'male', 'assistant speech is not user identity');
+ok(audience({message:'انا بنت',userName:'محمد',preference:{address:'male'}}).address === 'female', 'current correction overrides manual setting for turn');
+must(read('bella-ui.js'), 'bella_audience_v37:', 'audience preferences must be isolated by account');
+must(read('bella-account.js'), 'audienceScope:', 'account preference scope must be exposed');
+must(read('api/gated-chat.js'), 'audience: req.__bellaAudience', 'quality review must preserve selected address');
 must(chat, 'selectBellaAudienceV36', 'audience selector must be wired into chat');
 must(chat, '${audience.instruction}', 'audience instruction must reach the model');
 
