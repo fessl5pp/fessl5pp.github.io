@@ -101,6 +101,23 @@ ok(audience({message:'كلميني باللهجة العراقية',preference:{
 ok(audience({message:'اي',history:[{role:'user',content:'كلميني باللهجة المغربية'}]}).dialect === 'moroccan', 'explicit dialect carries through conversation');
 ok(audience({message:'اي',history:[{role:'assistant',content:'أنا بنت'}],userName:'محمد'}).address === 'male', 'assistant speech is not user identity');
 ok(audience({message:'انا بنت',userName:'محمد',preference:{address:'male'}}).address === 'female', 'current correction overrides manual setting for turn');
+// V38: conversational corrections and direct requests must survive real phrasing.
+for (const [message, expected] of [
+  ['يا بيلا أنا بنت','female'], ['أنا مو ولد، أنا بنت','female'],
+  ['انا مو بنت انا ولد','male'], ['بيلا خاطبيني بصيغة المؤنث','female'],
+  ['يا بيلا انا مو ولد','neutral'], ['ترجم: أنا بنت','male'], ['قالت يا بيلا أنا بنت','male']
+]) {
+  ok(audience({message, userName:'فيصل', preference:{address:'male'}}).address === expected, message);
+}
+for (const [message, expected] of [
+  ['كلمني عراقي','iraqi'], ['ابي الرد بالمصري','egyptian'], ['يا بيلا كلميني باللهجة العراقية','iraqi'],
+  ['تكلمي سعودي','saudi'], ['رد بالفصحى','standard'], ['لا تكلميني بالمصري','kuwaiti'],
+  ['لا تكلميني بالمصري، كلميني عراقي','iraqi'], ['ترجم كلمني عراقي','kuwaiti'],
+  ['شنو معنى كلمني عراقي؟','kuwaiti'], ['أنا مصري','kuwaiti']
+]) {
+  ok(audience({message, preference:{dialect:'kuwaiti'}}).dialect === expected, message);
+}
+ok(audience({message:'كمل',history:[{role:'user',content:'ابي الرد بالمصري'}]}).dialect === 'egyptian', 'follow-up retains requested dialect');
 must(read('bella-ui.js'), 'bella_audience_v37:', 'audience preferences must be isolated by account');
 must(read('bella-account.js'), 'audienceScope:', 'account preference scope must be exposed');
 must(read('api/gated-chat.js'), 'audience: req.__bellaAudience', 'quality review must preserve selected address');
