@@ -82,6 +82,11 @@
   function featureFromButton(button) {
     const text = String(button?.textContent || "").replace(/\s+/g, " ").trim().toLowerCase();
     const id = String(button?.id || "").toLowerCase();
+    if (button.hasAttribute("data-quiz")) return "study-test";
+    if (button.hasAttribute("data-start")) return "study-cards";
+    if (button.hasAttribute("data-import")) return "study-import";
+    if (text.includes("بحث واقتباس")) return "chat-search";
+    if (text.includes("أسلوب الرد")) return "chat-style";
     if (text.includes("شكو ماكو") || id.includes("dira")) return "dira";
     if (text.includes("رادار القز") || text.includes("الرادار") || id.includes("radar")) return "radar";
     if (text.includes("شنو بالصندوق") || id.includes("boxgame")) return "game-box";

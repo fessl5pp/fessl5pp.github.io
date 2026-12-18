@@ -1,3 +1,4 @@
+import { socialPlan50 } from "../lib/bella-social-v50.js";
 import { scopeWorkspace } from "../lib/bella-workspace-v40.js";
 import chatHandler, { rejectInvalidRequest } from "./chat.js";
 import { checkBellaAccountAccess, rejectSuspendedAccount } from "../lib/bella-account-access.js";
@@ -152,6 +153,9 @@ export default async function handler(req, res) {
     plan: metacognitivePlan
   });
   metacognitivePlan = applyBellaConversationPlanningV35(metacognitivePlan, conversationV35);
+  const adaptation=socialPlan50(req.body?.message,history,metacognitivePlan);
+  req.bellaSocial50=adaptation.instruction;
+  metacognitivePlan=adaptation.plan;
   metacognitivePlan.goalThreadV31 = goalThreadV31;
   metacognitivePlan.conversationV35 = conversationV35;
 

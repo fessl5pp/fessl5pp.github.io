@@ -285,3 +285,41 @@ test('search filters and card extraction use the visible conversation',async({pa
  await panel.locator('[data-import]').click();
  await expect(panel.locator('textarea')).toHaveValue(/V42/);
 });
+
+test('Bella refuses a routine translation after insults, pauses and allows urgent help',async({page})=>{
+ const errors=await bootBella(page);
+ await page.evaluate(()=>(window.openChat||window.__openBella)());
+ const send=async message=>{
+   await page.locator('#inp').fill(message);
+   await page.locator('.send').click();
+   await expect(page.locator('#inp')).toHaveValue('');
+ };
+ await send('انتي غبية');await send('يا حمارة');await send('ترجمي لي');
+ await expect(page.locator('#box .m.bot').last()).toContainText('شرهان');
+ await send('انقلعي');
+ await expect(page.locator('#bellaPause50')).toBeVisible();
+ const n=await page.locator('#box .m.bot').count();
+ await send('ترجمي لي');
+ await expect(page.locator('#box .m.bot')).toHaveCount(n);
+ expect(await page.evaluate(()=>window.BellaPersonal50.observe('طارئ احتاج اسعاف'))).toBeNull();
+ await page.reload();await page.evaluate(()=>window.__bellaBoot);
+ await page.evaluate(()=>(window.openChat||window.__openBella)());
+ expect(await page.evaluate(()=>window.BellaPersonal50.paused())).toBe(true);
+ await page.locator('#bw40 button').first().click();
+ await page.locator('#bellaPersonal50 summary').click();
+ await page.locator('[data-temper]').uncheck();
+ expect(await page.evaluate(()=>window.BellaPersonal50.paused())).toBe(false);
+ expect(errors).toEqual([]);
+});
+test('opt-in context is withheld in single-message mode',async({page})=>{
+ await bootBella(page);
+ await page.evaluate(()=>(window.openChat||window.__openBella)());
+ await page.locator('#bw40 button').first().click();
+ await page.locator('#bellaPersonal50 summary').click();
+ await page.locator('#bellaPersonal50 [data-note]').fill('ناديني فيصل');
+ await page.locator('#bellaPersonal50 [data-remember]').click();
+ const check=()=>page.evaluate(()=>window.BellaWorkspace40.prepare({message:'اهلا'}).personal50);
+ expect((await check()).join()).toContain('فيصل');
+ await page.locator('#bw40panel [name=scope]').selectOption('single');
+ expect(await check()).toBeUndefined();
+});

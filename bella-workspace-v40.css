@@ -23,3 +23,24 @@
 #bw40panel [data-summary] article p{margin:5px 0}
 #bw40panel [data-intro] b{color:#a9f4de}
 #bw40panel [data-intro] p{font-size:14px}
+
+#bellaPause50{padding:6px 12px;text-align:center;background:#442d3a;color:#ffd1cc;font:14px/1.6 system-ui}
+#bellaPause50[hidden]{display:none!important}
+#bellaPersonal50{border:1px solid #45465c;padding:12px;border-radius:15px;margin:12px 0}
+#bellaPersonal50 summary{color:#a9f4de;cursor:pointer}
+#bellaPersonal50 label{display:block;margin:12px 0}
+#bw40panel #bellaPersonal50 input[type=checkbox]{display:inline-block;width:18px;height:18px;vertical-align:middle;margin:0 0 0 6px;accent-color:#a9f4de}
+#bellaPersonal50 input[type=date]{min-width:0}
+
+.bo50{padding:12px;border:1px solid #596379;border-radius:16px;color:#eaf2ff;direction:rtl;grid-column:1/-1;min-width:0;background:#141e2d;margin-block:8px}
+.bo50 summary{font-weight:700;color:#a9f4de;cursor:pointer;padding:8px}
+.bo50 details{border-top:1px solid #364457;margin-top:12px}
+.bo50 p,.bo50 [data-recent]{white-space:pre-line;line-height:1.7;overflow-wrap:anywhere}
+.bo50grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(135px,100%),1fr));gap:8px}
+.bo50grid div{border-radius:12px;background:#233349;padding:10px;color:#c4cde3;font-size:13px}
+.bo50grid b{display:block;font-size:18px;color:white;margin-top:5px}
+.bo50 :is(button,input,select){box-sizing:border-box;min-height:44px;padding:8px;max-width:100%;border:1px solid #526278;border-radius:10px;color:inherit;background:#29384c;font-size:16px;margin:4px 0}
+.bo50 label{display:block}
+.bo50 input:not([type=checkbox]),.bo50 select{display:block;width:100%}
+.bo50 button{background:#a9f4de;color:#102130;cursor:pointer;margin-inline-end:6px}
+.bo50 [data-alert]{color:#ffd690}

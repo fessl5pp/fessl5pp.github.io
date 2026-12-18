@@ -272,7 +272,7 @@
     if (document.body) observer.observe(document.body, { childList: true, subtree: true });
 
     refresh(true);
-    setInterval(() => refresh(false), 60 * 1000);
+    setInterval(() => { if(!document.hidden)refresh(false); }, 15000);
     document.addEventListener("visibilitychange", () => { if (!document.hidden) refresh(false); });
     window.addEventListener("bella:account-session", () => refresh(true));
     window.addEventListener("storage", event => {

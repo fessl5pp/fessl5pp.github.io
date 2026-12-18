@@ -3,7 +3,7 @@
 
   const SUPABASE_URL = "https://buxicnxkhaalwzjmbkgv.supabase.co";
   const SUPABASE_KEY = "sb_publishable_vXo33zqOIgPh-oMP6fhtvg_FbLFM7tW";
-  const REFRESH_MS = 60 * 1000;
+  const REFRESH_MS = 15 * 1000;
   const defaults = Object.freeze({
     live_web_enabled: true,
     games_enabled: true,
@@ -144,7 +144,7 @@
   const start = async () => {
     installFeatureGuards();
     await refresh(true);
-    setInterval(() => refresh(false), REFRESH_MS);
+    setInterval(() => { if(!document.hidden)refresh(false); }, REFRESH_MS);
     document.addEventListener("visibilitychange", () => { if (!document.hidden) refresh(false); });
   };
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start, { once: true });

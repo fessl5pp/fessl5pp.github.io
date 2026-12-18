@@ -220,6 +220,7 @@
       const joined = document.createElement("small");
       joined.textContent = `انضم: ${dateLabel(row.created_at)} • آخر دخول: ${dateLabel(row.last_sign_in_at, true)}`;
       main.append(name, email, joined);
+      if(row.user_id)item.appendChild(membership50(row));
       item.append(
         main,
         metric("Level", compact(row.level)),
@@ -270,6 +271,104 @@
       loading = false;
       if (refresh) refresh.disabled = false;
     }
+  }
+
+  function business50(){
+    const panel=document.createElement("details");
+    panel.className="bo50";
+    panel.innerHTML=`<summary>لوحة التشغيل والاشتراكات · د.ك</summary>
+    <div class="bo50grid" data-kpis></div>
+    <p data-alert></p><button type="button" data-refresh>تحديث</button>
+    <button type="button" data-control>تعديل الشخصية والمميزات</button>
+    <p>النشطون حسابات مسجلة فتحت بيلا آخر دقيقتين. التقدير للطلبات المقبولة من نسخة V50 منذ إعداد التكلفة، ولا يمثّل فاتورة المزوّد.</p>
+    <details><summary>الميزانية وسلوك بيلا</summary>
+    <label>تكلفة تقديرية لكل ألف طلب بالدينار<input type="number" inputmode="decimal" min="0" step=".001" data-rate></label>
+    <label>حد اليوم بالدينار<input type="number" inputmode="decimal" min="0" step=".001" data-day></label>
+    <label>حد الشهر بالدينار<input type="number" inputmode="decimal" min="0" step=".001" data-month></label>
+    <p>الصفر يعطّل الحد. يوقف النظام الطلب الجديد إذا تجاوز تقديره أحد الحدين. الحساب بتوقيت الكويت.</p>
+    <label><input type="checkbox" data-temper> السماح بميزة الزعل والتايم أوت</label>
+    <button data-budget>حفظ الإعدادات</button></details>
+    <details><summary>تسجيل الحسابات يدويًا</summary>
+    <p>سجّل المبالغ المحصّلة والمصاريف الفعلية فقط. صافي الشهر يعتمد على إدخالاتك. ما يتم خصم أي مبلغ من المستخدم.</p>
+    <select data-kind aria-label="نوع القيد"><option value="income">إيراد محصّل</option><option value="expense">مصروف فعلي</option><option value="refund">رد مبلغ</option></select>
+    <label>المبلغ بالدينار<input type="number" inputmode="decimal" min=".001" step=".001" data-amount></label>
+    <button data-entry>تسجيل المبلغ</button><div data-recent></div></details>
+    <details><summary>الاشتراكات</summary><p data-plans></p><p>من قائمة الحسابات اختر إدارة الباقة. التفعيل يدوي حتى نهاية التاريخ المحدد، بدون تجديد أو تحصيل آلي.</p></details>
+    <details><summary>الأكثر استخدامًا والأعطال</summary><p data-features></p><p data-errors></p></details>
+    <p role="status" data-status></p>`;
+    const get=name=>panel.querySelector("[data-"+name+"]");
+    const money=n=>Number(n||0).toFixed(3)+" د.ك";
+    const kinds={income:"إيراد",expense:"مصروف",refund:"مسترد"};
+    let loaded=false,busy=false,pending=null;
+    function render(data,reset){
+      const cfg=data.settings;
+      get("kpis").replaceChildren();
+      for(const [label,value] of [
+        ["نشط الآن",data.online],["اشتراك ساري",data.subscriptions],["طلبات الشهر",data.calls],
+        ["تقدير اليوم",cfg.per_thousand?money(data.today):"غير مضبوط"],["تقدير الشهر",cfg.per_thousand?money(data.month):"غير مضبوط"],
+        ["صافي الإيرادات",money(data.income)],["مصاريف الشهر",money(data.expense)],["الربح المسجّل",money(data.income-data.expense)]
+      ]){
+        const el=document.createElement("div"),b=document.createElement("b");
+        b.textContent=value;el.append(label,b);get("kpis").append(el);
+      }
+      if(reset){
+        get("day").value=cfg.day_limit;get("month").value=cfg.month_limit;
+        get("rate").value=cfg.per_thousand;get("temper").checked=cfg.temper;
+      }
+      get("alert").textContent=[["اليوم",data.today,cfg.day_limit],["الشهر",data.month,cfg.month_limit]]
+        .filter(x=>x[2]>0).map(([label,used,limit])=>(used/limit>=.8?"⚠️ ":"")+label+" "+Math.floor(used/limit*100)+"٪ من "+money(limit)).join(" · ");
+      get("plans").textContent=Object.entries(data.tiers||{}).map(([k,v])=>k+" "+v).join(" · ")||"لا توجد باقات مدفوعة سارية";
+      get("features").textContent="آخر ٧ أيام\n"+((data.features||[]).map(x=>x.feature+" · "+x.n).join("\n")||"لا توجد أحداث");
+      get("errors").textContent="أحداث تشخيصية خلال ٢٤ ساعة\n"+((data.faults||[]).map(x=>x.category+" · "+x.n).join("\n")||"لا توجد أحداث");
+      get("recent").textContent=(data.recent||[]).map(x=>x.d+" · "+kinds[x.kind]+" "+money(x.amount)).join("\n");
+      loaded=true;
+    }
+    async function call(action="read",payload={}){
+      if(busy)return false;
+      busy=true; get("status").textContent="جاري التحديث…";
+      try{
+        const result=await rpc("bella_owner_business_v50",{p_action:action,p_data:payload});
+        if(!result?.settings)throw Error("missing");
+        render(result,!loaded||action==="settings");
+        get("status").textContent=action==="read"?"آخر تحديث "+new Date().toLocaleTimeString("ar-KW"):"تم الحفظ";
+        return true;
+      }catch{get("status").textContent="ما تأكدنا من العملية. حدّث الأرقام وتحقق من صلاحية المالك.";return false;}
+      finally{busy=false;}
+    }
+    panel.ontoggle=()=>{if(panel.open)call();};
+    const timer=setInterval(()=>{if(!panel.isConnected)clearInterval(timer);else if(panel.open&&!document.hidden)call();},45000);
+    get("refresh").onclick=()=>call();
+    get("control").onclick=()=>window.BellaControlPlaneV21?.open();
+    get("budget").onclick=()=>{
+      const fields=["day","month","rate"].map(get);
+      if(!loaded||fields.some(x=>!x.value||!x.checkValidity())){get("status").textContent="راجع الأرقام وحط صفر للحد غير المطلوب";return;}
+      const [day,month,rate]=fields.map(x=>Number(x.value));
+      if((day||month)&&!rate){get("status").textContent="اضبط تكلفة ألف طلب أول";return;}
+      call("settings",{day,month,rate,temper:get("temper").checked});
+    };
+    get("entry").onclick=async()=>{
+      const amount=Number(get("amount").value),kind=get("kind").value;
+      if(!loaded||busy||!(amount>0)||!get("amount").checkValidity()){get("status").textContent="راجع المبلغ";return;}
+      if(!confirm("تسجيل "+kinds[kind]+" بقيمة "+money(amount)+"؟"))return;
+      if(pending?.amount!==amount||pending?.kind!==kind)pending={ref:crypto.randomUUID(),kind,amount};
+      if(await call("entry",pending)){pending=null;get("amount").value="";}
+    };
+    return panel;
+  }
+  function membership50(row){
+    const el=document.createElement("details");el.className="bo50";
+    el.innerHTML=`<summary>إدارة الباقة</summary><select aria-label="باقة المستخدم"><option>Plus</option><option>Pro</option><option>Ultimate</option><option>Free</option></select><label>صالحة لغاية<input type="date"></label><button>تطبيق يدوي</button><p role="status"></p>`;
+    const save=el.querySelector("button"),status=el.querySelector("p");
+    save.onclick=async()=>{
+      const plan=el.querySelector("select").value,expires=el.querySelector("input").value;
+      if(plan!=="Free"&&!expires){status.textContent="حدّد تاريخ الانتهاء";return;}
+      if(!confirm("تغيير باقة "+row.display_name+" إلى "+plan+" بدون تحصيل؟"))return;
+      save.disabled=true;
+      try{await rpc("bella_owner_business_v50",{p_action:"member",p_data:{uid:row.user_id,plan,expires}});status.textContent="تم تطبيق "+plan;}
+      catch{status.textContent="تعذر تأكيد التغيير، راجع التاريخ والصلاحيات";}
+      finally{save.disabled=false;}
+    };
+    return el;
   }
 
   async function open() {
@@ -350,7 +449,7 @@
     close.textContent = "إغلاق";
     close.onclick = () => card.closest(".vnext-modal")?.remove();
 
-    card.append(head, summary, toolbar, error, users, pager, note, close);
+    card.append(head, summary, business50(), toolbar, error, users, pager, note, close);
 
     const submitSearch = () => {
       currentSearch = String(search.value || "").trim().slice(0, 100);

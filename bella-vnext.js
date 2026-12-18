@@ -298,7 +298,7 @@
     v.recentUser.push(text);
     v.recentUser = v.recentUser.slice(-6);
     persist();
-    if (count >= 2) return "مو تونا على هالسالفة؟ 😭 إذا تقصد شي ثاني قولها لي من زاوية ثانية.";
+    if (count >= 2 && !/^[a-dA-D١-٤1-4]$/.test(text.trim())) return "مو تونا على هالسالفة؟ 😭 إذا تقصد شي ثاني قولها لي من زاوية ثانية.";
     if (v.praiseStreak >= 4) {
       v.praiseStreak = 0;
       persist();
@@ -323,6 +323,15 @@
     let typingVisible = false;
 
     try {
+      const response50=window.BellaPersonal50?.observe(text);
+      if(response50){
+        input.value="";
+        if(response50.silent)return true;
+        addMsg(text,"user");
+        if(typeof s!=="undefined") s.mode=response50.angry?"angry":"chill";
+        v.mood.angry=response50.angry?4:0;
+        updateMoodUI();addMsg(response50.reply,"bot");return true;
+      }
       trackStyle(text);
       learnFromText(text);
       updateMoodFromText(text);
