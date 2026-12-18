@@ -381,6 +381,7 @@
     setEnabled,
     isEnabled: enabled,
     storedTurns, mergeBaseHistory, isCurrentScope,
+    personalScope: () => isCurrentScope() ? owner : null,
     size: () => storedTurns().length
   });
 

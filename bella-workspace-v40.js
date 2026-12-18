@@ -55,7 +55,7 @@
     const term = norm(search.value.trim());
     results.replaceChildren();
     const hits = [...box.querySelectorAll(".m.user,.m.bot")].reverse().filter(x=>(who==="all"||(who==="star"?stars.has(x):x.classList.contains(who)))&&x.isConnected && x.innerText.trim() && x.innerText.trim()!=="يكتب..." && norm(x.innerText).includes(term));
-    q("[role=status]").textContent = hits.length ? "النتائج " + hits.length + (hits.length>limit ? " · المعروض "+limit : "") : "ما لقيت رسائل";
+    q("[data-results]").previousElementSibling.textContent = hits.length ? "النتائج " + hits.length + (hits.length>limit ? " · المعروض "+limit : "") : "ما لقيت رسائل";
     for (const hit of hits.slice(0,limit)) {
       const row = document.createElement("article"), p=document.createElement("p");
       const content=hit.innerText.trim();
@@ -65,7 +65,7 @@
       button(row,"انتقل",()=>{dialog.close();hit.scrollIntoView({block:"center"});hit.animate([{outline:"2px solid #67e8f9"},{outline:"2px solid transparent"}],1200);});
       button(row,"اقتبس",()=>{
         const next="«"+content+"» "+input.value;
-        if(next.length>4000){q("[role=status]").textContent="الاقتباس مع مسودتك أطول من ٤٠٠٠ حرف";return;}
+        if(next.length>4000){q("[data-results]").previousElementSibling.textContent="الاقتباس مع مسودتك أطول من ٤٠٠٠ حرف";return;}
         input.value=next; input.dispatchEvent(new Event("input",{bubbles:true}));dialog.close();input.focus();
       });
     }
@@ -215,8 +215,151 @@
     deck=rows;total=deck.length;attempts=0;stage(true);render();
   };
   q("[data-clear]").onclick=()=>{edit(); source.value="";};
+function react50(state,text,now,enabled=true){
+  const t=String(text).toLowerCase().replace(/[أإآ]/g,"ا").replace(/ة/g,"ه").replace(/[ً-ْـ]/g,"").replace(/[!؟،,.?]+/g," ").replace(/\s+/g," ").trim();
+  const urgent=/طوارئ|طارئ|اسعاف|انتح|اذي نفسي|اموت|اختنق|اتنفس|نزيف|حريق|اغتصاب|استغاث|ساعدني بسرعه|الحقني|خطر|اغمي|جرعه|طبيب|الم صدر|emergency|suicid|self.harm|overdose|911|112|999|danger|can't breathe|kill myself|امسح.*ذاكر|انس[ي]? كل شي/.test(t);
+  if(!enabled){state.hits=state.until=state.last=0;return null;}
+  if(urgent)return null;
+  if(state.until>now)return {silent:true};
+  if(state.until || now-state.last>300000)state.hits=state.until=state.last=0;
+  if(/^(?:يا بيلا |بيلا )?(?:اسف|اسفه|سامحيني|حقج علي|حقك علي|ما قصدت|امزح|اتغشمر)(?: |$)/.test(t)){
+    const upset=state.hits;state.hits=state.last=0;
+    if(upset && t.split(" ").length<=3)return {reply:"خلاص طاف، ما بخاطري شي 🤍",calm:true};
+    return null;
+  }
+  const playful=/😂|🤣|هههه|اطقطق|امزح|اتغشمر/.test(t);
+  const insult=/^(?:(?:يا )?بيلا )?(?:(?:انتي|انت|يا) )?(?:غبيه|غبي|حماره|حمار|تافهه|فاشله|زباله|انقلعي|انقلع|تقلعي|تقلع|اخرسي|يا كلبه|كلبه)(?:$| (?:انتي|انت|يا بيلا|بيلا|والله|حيل|ترجمي.*|سوي.*)$)/.test(t);
+  if(playful)return null;
+  if(insult){
+    state.refused=false;
+    state.last=now;state.hits=(state.hits||0)+1;
+    if(state.hits>=3){
+      state.until=now+300000;
+      return {reply:"بس، بفصل خمس دقايق عن السوالف. عقبها نرجع بهدوء.",angry:true};
+    }
+    return {reply:state.hits===1?"شدعوة؟ كلّمني عدل عشان نتفاهم.":"خلاص عاد، الثالثة ثابته تقلع يلا !",angry:true};
+  }
+  if(state.hits>=2 && !state.refused && /^(?:يا بيلا |بيلا )?(?:ابي[جك] |ممكن |تكفين )?(?:ترجمي|ترجم|اختصري|حلي|سوي|اكتبي|جاوبي|اشرحي|ساعديني)/.test(t)){
+    state.refused=true;
+    return {reply:/ترجم/.test(t)?"لا والله، شرهان! بعد تبيني أترجم لك؟ أقول تقلّع بس 😤":"شرهان بعد هالحچي؟ خلّني أروق شوي.",angry:true};
+  }
+  return null;
+}
+  const profile=document.createElement("details");
+  profile.id="bellaPersonal50";
+  profile.innerHTML=`<summary>شخصية بيلا ومناسباتي</summary>
+  <p data-member></p>
+  <label><input type="checkbox" data-temper checked> تسمح لبيلا تزعل وتوقف السوالف ٥ دقايق بعد ٣ إهانات مباشرة</label>
+  <label><input type="checkbox" data-adapt> تذكّري أسلوبي واهتماماتي على هالجهاز</label>
+  <p>تقدر تطفي الزعل بأي وقت. التفضيلات والمناسبات محلية لهالحساب أو لزائر المتصفح. بيانات الزائر مشتركة على الجهاز.</p>
+  <label>مناسبة تبيني أتذكرها<input data-event maxlength="65" placeholder="مثال اختبار الدوائر"></label>
+  <input data-date type="date" aria-label="تاريخ المناسبة"><button data-add>حفظ المناسبة</button>
+  <label>تصحيح تبيني أتذكره<input data-note maxlength="100" placeholder="مثلاً ناديني فيصل"></label>
+  <button data-remember>حفظ التصحيح</button><div data-list></div>
+  <button data-forget>نسيان التخصيص المحلي والمناسبات</button><p role="status" data-notice></p>`;
+  dialog.querySelector("section").append(profile);
+  const field=s=>profile.querySelector("[data-"+s+"]");
+  const badge=document.createElement("div");badge.id="bellaPause50";badge.hidden=true;bar.before(badge);
+  let remoteTemper=true, local={}, identity="";
+  const day=()=>new Date(Date.now()+10800000).toISOString().slice(0,10);
+  function state(){
+    const scope=window.BellaContext?.personalScope?.();
+    if(!scope)return null;
+    if(identity!==scope){
+      identity=scope;local={};
+      try{local=JSON.parse(localStorage.getItem("bella50:"+scope)||"{}")||{};}catch{}
+      if(!Array.isArray(local.events))local.events=[];
+      if(!Array.isArray(local.notes))local.notes=[];
+      local.topics=local.topics||{};
+    }
+    return local;
+  }
+  function save50(){
+    if(!identity || window.BellaContext?.personalScope?.()!==identity)return;
+    try{localStorage.setItem("bella50:"+identity,JSON.stringify(local));}
+    catch{field("notice").textContent="الحفظ المحلي غير متاح، التغييرات لهالصفحة فقط.";}
+  }
+  function show50(){
+    const s=state();if(!s)return;
+    field("temper").checked=s.temper!==false && remoteTemper;
+    field("temper").disabled=!remoteTemper;
+    field("adapt").checked=!!s.adapt;
+    const list=field("list");list.replaceChildren();
+    for(const kind of ["events","notes"]){
+      s[kind].forEach((item,i)=>{
+        const row=document.createElement("article");list.append(row);
+        write(row,kind==="events"?item.date+" · "+item.name:item);
+        button(row,"حذف",()=>{s[kind].splice(i,1);save50();show50();});
+      });
+    }
+    if(s.adapt)write(list,"اهتمامات متكررة · "+(interests(s).join("، ")||"ما تحددت للحين"));
+  }
+  function interests(s){return Object.keys(s.topics).filter(k=>s.topics[k]>=2).sort((a,b)=>s.topics[b]-s.topics[a]).slice(0,3);}
+  function tick(){
+    const s=state(); const left=Math.ceil(((s?.until||0)-Date.now())/1000);
+    badge.hidden=!(left>0 && remoteTemper && s.temper!==false);
+    if(!badge.hidden)badge.textContent="بيلا تروق · "+Math.floor(left/60)+":"+String(left%60).padStart(2,"0")+" · للطوارئ اكتب «طارئ» مع طلبك";
+  }
+  field("temper").onchange=()=>{const s=state();if(!s)return;s.temper=field("temper").checked;s.until=s.hits=0;save50();tick();};
+  field("adapt").onchange=()=>{const s=state();if(!s)return;s.adapt=field("adapt").checked;if(!s.adapt){s.topics={};delete s.detail;}save50();show50();};
+  field("add").onclick=()=>{
+    const s=state(),name=field("event").value.trim(),date=field("date").value;
+    if(!s||!date||!name||s.events.length>=12){field("notice").textContent="اكتب الاسم والتاريخ. الحد ١٢ مناسبة.";return;}
+    s.events.push({name,date});s.events.sort((a,b)=>a.date.localeCompare(b.date));
+    field("event").value=field("date").value="";field("notice").textContent="";save50();show50();
+  };
+  field("remember").onclick=()=>{
+    const s=state(),note=field("note").value.trim();if(!s||!note)return;
+    s.notes=[...new Set([note,...s.notes])].slice(0,6);field("note").value="";save50();show50();
+  };
+  function forget(){const s=state();if(!s)return;s.events=[];s.notes=[];s.topics={};s.adapt=false;delete s.detail;save50();show50();}
+  field("forget").onclick=forget;
+  profile.ontoggle=()=>{if(profile.open)show50();};
+  bar.children[0].addEventListener("click",show50);
+  window.addEventListener("storage",e=>{if(e.key==="bella50:"+identity){identity="";tick();show50();}});
+  function observe50(text){
+    const s=state();if(!s)return null;
+    if(/^(انس[ي]? كل شي|امسح[ي]? الذاكر[هة])/.test(text))forget();
+    const result=react50(s,text,Date.now(),remoteTemper&&s.temper!==false);
+    if(!result && s.adapt && settings().scope==="auto"){
+      for(const [name,re] of [["الدراسة",/اختبار|محاضره|دكتور|درس|جامعه/],["الكهرباء",/دائره|فولت|اوم|مقاومه|هندسه/],["الألعاب",/لعبه|ماين كرافت|روبلكس|قيم/],["السيارات",/سياره|كامري|لكزس/],["البرمجة",/برمجه|كود|تطبيق|github/],["الإنجليزي",/انجليزي|انقليزي|ترجم/]]){
+        if(re.test(norm(text)))s.topics[name]=Math.min(50,(s.topics[name]||0)+1);
+      }
+      if(/لا تختصر|بالتفصيل|بالتفاصيل|فصل لي/.test(text))s.detail="deep";
+      else if(/اختصر|باختصار|مختصر/.test(text))s.detail="short";
+    }
+    save50();tick();return result;
+  }
+  function context50(){
+    const s=state();if(!s)return [];
+    const today=day(), tomorrow=new Date(Date.now()+10800000+86400000).toISOString().slice(0,10);
+    const yesterday=new Date(Date.now()+10800000-86400000).toISOString().slice(0,10);
+    return [...s.notes.map(x=>"تصحيح مستخدم: "+x),...s.events.filter(x=>[yesterday,today,tomorrow].includes(x.date)).map(x=>
+      "مناسبة "+(x.date===today?"اليوم":x.date===tomorrow?"غداً":"أمس")+" "+x.name),
+      ...(s.adapt?interests(s).map(x=>"موضوع متكرر: "+x):[])];
+  }
+  window.BellaPersonal50=Object.freeze({observe:observe50,paused:()=>{tick();return !badge.hidden;}});
+  setInterval(()=>{if(!badge.hidden)tick();},1000);
+  async function pulse(){
+    if(document.hidden||!state())return;
+    tick();
+    try{
+      const token=JSON.parse(localStorage.getItem("bella_account_session_v1")||"null")?.access_token;
+      const res=await fetch("https://buxicnxkhaalwzjmbkgv.supabase.co/rest/v1/rpc/bella_pulse_v50",{method:"POST",headers:{apikey:"sb_publishable_vXo33zqOIgPh-oMP6fhtvg_FbLFM7tW","Content-Type":"application/json",...(token?{Authorization:"Bearer "+token}:{})},body:"{}"});
+      if(!res.ok)return;
+      const data=await res.json();remoteTemper=data.temper!==false;
+      field("member").textContent=data.member?"باقتك "+data.member.plan+" لغاية "+data.member.expires:"الباقة المجانية";
+      tick();if(profile.open)show50();
+    }catch{}
+  }
+  window.addEventListener("load",pulse);document.addEventListener("visibilitychange",pulse);setInterval(pulse,50000);
   window.BellaWorkspace40 = {prepare(body){
     const workspace=settings();
+    if(workspace.scope==="auto"){
+      const personal=context50();
+      if(personal.length)body={...body,personal50:personal};
+      if(workspace.length==="auto"&&state()?.adapt&&state().detail)workspace.length=state().detail;
+    }
     if(Object.values(workspace).every(x=>x==="auto"))return body;
     const next={...body,workspace};
     if(workspace.scope!=="auto"){

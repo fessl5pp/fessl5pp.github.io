@@ -285,3 +285,73 @@ test('search filters and card extraction use the visible conversation',async({pa
  await panel.locator('[data-import]').click();
  await expect(panel.locator('textarea')).toHaveValue(/V42/);
 });
+
+test('Bella refuses a routine translation after insults, pauses and allows urgent help',async({page})=>{
+ const errors=await bootBella(page);
+ await page.evaluate(()=>(window.openChat||window.__openBella)());
+ const send=async message=>{
+   await page.locator('#inp').fill(message);
+   await page.locator('.send').click();
+   await expect(page.locator('#inp')).toHaveValue('');
+ };
+ await send('انتي غبية');await send('يا حمارة');await send('ترجمي لي');
+ await expect(page.locator('#box .m.bot').last()).toContainText('شرهان');
+ await send('انقلعي');
+ await expect(page.locator('#bellaPause50')).toBeVisible();
+ const n=await page.locator('#box .m.bot').count();
+ await send('ترجمي لي');
+ await expect(page.locator('#box .m.bot')).toHaveCount(n);
+ expect(await page.evaluate(()=>window.BellaPersonal50.observe('طارئ احتاج اسعاف'))).toBeNull();
+ await page.reload();await page.evaluate(()=>window.__bellaBoot);
+ await page.evaluate(()=>(window.openChat||window.__openBella)());
+ expect(await page.evaluate(()=>window.BellaPersonal50.paused())).toBe(true);
+ await page.locator('#bw40 button').first().click();
+ await page.locator('#bellaPersonal50 summary').click();
+ await page.locator('[data-temper]').uncheck();
+ expect(await page.evaluate(()=>window.BellaPersonal50.paused())).toBe(false);
+ expect(errors).toEqual([]);
+});
+test('opt-in context is withheld in single-message mode',async({page})=>{
+ await bootBella(page);
+ await page.evaluate(()=>(window.openChat||window.__openBella)());
+ await page.locator('#bw40 button').first().click();
+ await page.locator('#bellaPersonal50 summary').click();
+ await page.locator('#bellaPersonal50 [data-note]').fill('ناديني فيصل');
+ await page.locator('#bellaPersonal50 [data-remember]').click();
+ const check=()=>page.evaluate(()=>window.BellaWorkspace40.prepare({message:'اهلا'}).personal50);
+ expect((await check()).join()).toContain('فيصل');
+ await page.locator('#bw40panel [name=scope]').selectOption('single');
+ expect(await check()).toBeUndefined();
+});
+
+test('phone owner view shows monthly ledger, live accounts, pricing and limit settings using fixtures',async({page})=>{
+  await page.setViewportSize({width:390,height:844});
+  await page.route('**/owner-v50-fixture',route=>route.fulfill({contentType:'text/html; charset=utf-8',body:'<!doctype html><html dir="rtl"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><body></body></html>'}));
+  await page.goto('/owner-v50-fixture');
+  await page.addStyleTag({url:'/bella-workspace-v40.css'});
+  await page.evaluate(()=>{
+    window.BellaAccount={isSignedIn:()=>true};
+    localStorage.setItem('bella_account_session_v1',JSON.stringify({access_token:'owner-ui-test-only'}));
+    window.fetch=async(url,init)=>{
+      const rpc=String(url).split('/').pop();
+      const {p_action,p_data}=JSON.parse(init.body);
+      if(p_action==='settings')window.savedSettings=p_data;
+      const payload=rpc==='is_bella_owner'?true:rpc==='bella_owner_users'?[{display_name:'Test',user_id:'fixture'}]:
+        rpc==='bella_owner_business_v50'?{settings:{day_limit:1,month_limit:5,per_thousand:2,temper:true},online:3,subscriptions:1,month:1,today:0.9,calls:500,income:10,expense:4,features:[{feature:'study-test',n:4}]}:{};
+      return new Response(JSON.stringify(payload),{status:200});
+    };
+  });
+  await page.addScriptTag({url:'/bella-owner-center.js'});
+  await page.evaluate(()=>window.BellaOwnerCenter.open());
+  const panel=page.locator('details.bo50').filter({has:page.locator('[data-kpis]')});
+  await panel.locator(':scope > summary').click();
+  await expect(panel.locator('[data-kpis]')).toContainText('6.000');
+  await expect(panel.locator('[data-alert]')).toContainText('90');
+  await panel.getByText('جرّب أسعار الباقات').click();
+  await expect(panel.locator('[data-scenario]')).toContainText('1.390');
+  await panel.getByText('الميزانية وسلوك بيلا').click();
+  await panel.locator('[data-day]').fill('2');
+  await panel.locator('[data-budget]').click();
+  await expect.poll(()=>page.evaluate(()=>window.savedSettings?.day)).toBe(2);
+  await expect(page.locator('.bella-owner-user').getByText('إدارة الباقة',{exact:true})).toBeVisible();
+});

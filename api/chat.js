@@ -111,6 +111,7 @@ function streamError(res, message) {
 }
 
 function controlError(res, claim) {
+  if (claim?.reason === "budget_limit") return res.status(429).json({error:"وصلنا حد الميزانية التقديرية حالياً. جرّب بعدين.",control:"budget_limit"});
   if (claim?.reason === "maintenance") return res.status(503).json({ error: "بيلا تحت الصيانة شوي 🛠️ جرب عقب.", control: "maintenance" });
   if (claim?.reason === "daily_limit") return res.status(429).json({ error: "وصلنا حد استخدام بيلا لليوم. ترجع تفتح تلقائيًا باجر ✨", control: "daily_limit", used: claim.used, limit: claim.dailyLimit });
   return res.status(503).json({ error: "بيلا موقوفة مؤقتًا من مركز المالك.", control: claim?.reason || "disabled" });
@@ -217,6 +218,8 @@ export default async function handler(req, res) {
     relationship: cleanString(relationship, 120) || "جديد",
     relationshipVector: relationVector,
     localDate: cleanString(localDate, 40) || null,
+    personal50: !["recent","single"].includes(req.body?.workspace?.scope) && Array.isArray(req.body?.personal50)
+      ? req.body.personal50.slice(0,21).filter(x=>typeof x==="string").map(x=>cleanString(x,150)) : [],
     memory: safeMemory,
     recentReplies: avoid
   });
@@ -275,6 +278,7 @@ ${untrustedUserContext}
 - إذا السؤال حساس أو عالي المخاطر، قدمي جواب آمن ودقيق بدون ما تغيرين هوية بيلا.
 
 ${audience.instruction}
+${req.bellaSocial50 || ""}
 ${workspaceInstruction(req.body?.workspace)}`;
 
   const timeoutMs = BASE_TIMEOUT_MS + (intelligence.reasoning.effort === "high" ? 18000 : intelligence.reasoning.effort === "medium" ? 9000 : 0);
