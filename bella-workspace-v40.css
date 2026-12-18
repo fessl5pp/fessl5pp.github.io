@@ -44,3 +44,10 @@
 .bo50 input:not([type=checkbox]),.bo50 select{display:block;width:100%}
 .bo50 button{background:#a9f4de;color:#102130;cursor:pointer;margin-inline-end:6px}
 .bo50 [data-alert]{color:#ffd690}
+
+#bellaCall60{display:flex;align-items:center;justify-content:center;gap:8px;padding:3px 8px;flex:none;font:13px system-ui}
+#bellaCall60 button{background:#202c36;border:1px solid #487673;color:#bbf6e7;padding:6px 12px;border-radius:18px;font:inherit;cursor:pointer}
+#bellaCall60 [data-cut]{background:#47333a;border-color:#995863;color:#ffe0e0}
+#chatAvatar[data-speaking]{outline:2px solid #8aecd5;outline-offset:2px}
+@media(prefers-reduced-motion:no-preference){#chatAvatar[data-speaking]{animation:bellaTalk60 .78s ease-in-out infinite alternate}}
+@keyframes bellaTalk60{to{outline-offset:5px;outline-color:#8aecd54d}}

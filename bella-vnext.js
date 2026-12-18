@@ -274,7 +274,7 @@
 
   function splitReply(reply) {
     const text = String(reply || "").trim();
-    if (text.length < 95) return [text];
+    if (text.length < 36 || text.length > 340 || /https?:|\n|[|#`]|\d[.]\d/u.test(text)) return [text];
     const parts = text.split(/(?<=[.!؟…])\s+|\n+/).map(x => x.trim()).filter(Boolean);
     if (parts.length < 2) return [text];
     const first = parts.shift();
@@ -282,7 +282,7 @@
   }
 
   async function renderReply(reply, serious) {
-    const parts = !serious && Math.random() < 0.34 ? splitReply(reply) : [reply];
+    const parts = !serious && !window.BellaVoice?.calling && Math.random() < 0.34 ? splitReply(reply) : [reply];
     for (let i = 0; i < parts.length; i++) {
       if (!parts[i]) continue;
       addMsg(parts[i], "bot");

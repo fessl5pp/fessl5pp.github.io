@@ -253,6 +253,9 @@ function react50(state,text,now,enabled=true){
   <p data-member></p>
   <label><input type="checkbox" data-temper checked> تسمح لبيلا تزعل وتوقف السوالف ٥ دقايق بعد ٣ إهانات متتالية بدون مزح</label>
   <label><input type="checkbox" data-adapt> تذكّري أسلوبي واهتماماتي على هالجهاز</label>
+  <p>مع تذكّر الأسلوب تقدر تقول «تذكري نكتتنا سالفة القهوة» أو «تذكري إني أحب البحر». تنحفظ آخر ٦ على هالجهاز وتدخل بسياق الرد المعتاد.</p>
+  <label><input type="checkbox" data-follow> اسأليني عن مناسباتي اليوم اللي عقبها، ومع تذكّر الأسلوب احفظي اختبار أو عرض أو مقابلة أو مباراة أذكرها لباجر</label>
+  <label><input type="checkbox" data-alerts> نبّهيني بإشعار عام إذا الشات مفتوح بالخلفية والمتصفح يسمح</label>
   <p>تقدر تطفي الزعل بأي وقت. التفضيلات والمناسبات محلية لهالحساب أو لزائر المتصفح. بيانات الزائر مشتركة على الجهاز.</p>
   <label>مناسبة تبيني أتذكرها<input data-event maxlength="65" placeholder="مثال اختبار الدوائر"></label>
   <input data-date type="date" aria-label="تاريخ المناسبة"><button data-add>حفظ المناسبة</button>
@@ -272,6 +275,7 @@ function react50(state,text,now,enabled=true){
       try{local=JSON.parse(localStorage.getItem("bella50:"+scope)||"{}")||{};}catch{}
       if(!Array.isArray(local.events))local.events=[];
       if(!Array.isArray(local.notes))local.notes=[];
+      if(!Array.isArray(local.shared))local.shared=[];
       local.topics=local.topics||{};
     }
     return local;
@@ -286,8 +290,11 @@ function react50(state,text,now,enabled=true){
     field("temper").checked=s.temper!==false && remoteTemper;
     field("temper").disabled=!remoteTemper;
     field("adapt").checked=!!s.adapt;
+    field("follow").checked=!!s.follow;
+    field("alerts").disabled=!s.follow;
+    field("alerts").checked=!!s.alerts;
     const list=field("list");list.replaceChildren();
-    for(const kind of ["events","notes"]){
+    for(const kind of ["events","notes","shared"]){
       s[kind].forEach((item,i)=>{
         const row=document.createElement("article");list.append(row);
         write(row,kind==="events"?item.date+" · "+item.name:item);
@@ -303,7 +310,7 @@ function react50(state,text,now,enabled=true){
     if(!badge.hidden)badge.textContent="بيلا تروق · "+Math.floor(left/60)+":"+String(left%60).padStart(2,"0")+" · للطوارئ اكتب «طارئ» مع طلبك";
   }
   field("temper").onchange=()=>{const s=state();if(!s)return;s.temper=field("temper").checked;s.until=s.hits=s.jokedAt=0;save50();tick();};
-  field("adapt").onchange=()=>{const s=state();if(!s)return;s.adapt=field("adapt").checked;if(!s.adapt){s.topics={};delete s.detail;}save50();show50();};
+  field("adapt").onchange=()=>{const s=state();if(!s)return;s.adapt=field("adapt").checked;if(!s.adapt){s.topics={};s.shared=[];s.events=s.events.filter(e=>!e.auto);delete s.detail;}save50();show50();};
   field("add").onclick=()=>{
     const s=state(),name=field("event").value.trim(),date=field("date").value;
     if(!s||!date||!name||s.events.length>=12){field("notice").textContent="اكتب الاسم والتاريخ. الحد ١٢ مناسبة.";return;}
@@ -314,16 +321,72 @@ function react50(state,text,now,enabled=true){
     const s=state(),note=field("note").value.trim();if(!s||!note)return;
     s.notes=[...new Set([note,...s.notes])].slice(0,6);field("note").value="";save50();show50();
   };
-  function forget(){const s=state();if(!s)return;s.events=[];s.notes=[];s.topics={};s.adapt=false;delete s.detail;save50();show50();}
+  function forget(){const s=state();if(!s)return;s.events=[];s.notes=[];s.topics={};s.adapt=s.follow=s.alerts=false;s.shared=[];delete s.lastFollow;delete s.detail;save50();show50();}
   field("forget").onclick=forget;
   profile.ontoggle=()=>{if(profile.open)show50();};
   bar.children[0].addEventListener("click",show50);
   window.addEventListener("storage",e=>{if(e.key==="bella50:"+identity){identity="";tick();show50();}});
+
+  function remember60(s,text) {
+    const match=text.trim().match(/^(?:تذكري|احفظي|خلي ببالج)\s+(نكتتنا|موقفنا|اني احب|إني أحب|احب|أحب|ما احب|ما أحب|اكره|أكره)\s+(.{1,90})$/u);
+    if(match && !/https?:|@|\d{6}|كلمة مرور|باسورد|رقم سري/.test(text)){
+      const note=match[1]+" "+match[2];
+      s.shared=[note,...s.shared.filter(x=>x!==note)].slice(0,6);
+      field("notice").textContent="حفظت التفضيل أو الموقف على هالجهاز.";
+    }
+    if(s.follow && s.events.length<12 && /(?:عندي|عندي باجر|علي)\s/.test(text) && /باجر|بكره|بكرة/.test(text)){
+      const event=text.match(/اختبار|امتحان|برزنتيشن|مقابلة|مقابله|مباراة|مباراه/);
+      if(!event || /ما عندي|الغى|انلغ|تأجل|تاجل|مو باجر/.test(text))return;
+      const date=new Date(Date.now()+10800000+86400000).toISOString().slice(0,10);
+      if(!s.events.some(e=>e.date===date && e.name.includes(event[0])))s.events.push({name:event[0],date,auto:true});
+    }
+  }
+  const chat=document.getElementById("win");
+  function followUp60(){
+    const s=state();
+    if(!s?.follow || settings().scope!=="auto" || s.until>Date.now() || s.lastFollow===day() ||
+      input.value.trim() || dialog.open || document.querySelector(".send:disabled") || !chat?.classList.contains("active"))return;
+    const yesterday=new Date(Date.now()+10800000-86400000).toISOString().slice(0,10);
+    const e=s.events.find(e=>e.date===yesterday && !e.asked);
+    if(!e || typeof window.addMsg!=="function")return;
+    if(document.hidden){
+      if(s.alerts && window.Notification?.permission==="granted" && !e.ping){
+        try {
+          new Notification("بيلا",{body:"عندي سؤال عن أمس، إذا ودك نسولف",tag:"bella-follow"});
+          e.ping=true;save50();
+        }catch{}
+      }
+      return;
+    }
+    if(window.BellaVoice?.calling)return;
+    e.asked=true;s.lastFollow=day();save50();
+    window.addMsg("بشرني، شلون كان موضوع «"+e.name+"» أمس؟","bot");
+  }
+  field("follow").onchange=()=>{
+    const s=state();if(!s)return;
+    s.follow=field("follow").checked;
+    if(!s.follow){s.alerts=false;s.events=s.events.filter(e=>!e.auto);}
+    save50();show50();
+  };
+  field("alerts").onchange=async()=>{
+    const s=state();if(!s?.follow)return;
+    const want=field("alerts").checked;
+    let allowed=false;
+    try{allowed=want && await Notification.requestPermission()==="granted";}catch{}
+    if(s!==state() || !s.follow)return;
+    s.alerts=allowed;
+    if(want&&!allowed)field("notice").textContent="الإشعارات مو متاحة، المتابعة بتكون داخل الشات.";
+    save50();show50();
+  };
+  if(chat)new MutationObserver(()=>setTimeout(followUp60,350)).observe(chat,{attributes:true,attributeFilter:["class"]});
+  document.addEventListener("visibilitychange",followUp60);
+  setInterval(followUp60,60000);
   function observe50(text){
     const s=state();if(!s)return null;
     if(/^(انس[ي]? كل شي|امسح[ي]? الذاكر[هة])/.test(text))forget();
     const result=react50(s,text,Date.now(),remoteTemper&&s.temper!==false);
     if(!result && s.adapt && settings().scope==="auto"){
+      remember60(s,text);
       for(const [name,re] of [["الدراسة",/اختبار|محاضره|دكتور|درس|جامعه/],["الكهرباء",/دائره|فولت|اوم|مقاومه|هندسه/],["الألعاب",/لعبه|ماين كرافت|روبلكس|قيم/],["السيارات",/سياره|كامري|لكزس/],["البرمجة",/برمجه|كود|تطبيق|github/],["الإنجليزي",/انجليزي|انقليزي|ترجم/]]){
         if(re.test(norm(text)))s.topics[name]=Math.min(50,(s.topics[name]||0)+1);
       }
@@ -336,7 +399,7 @@ function react50(state,text,now,enabled=true){
     const s=state();if(!s)return [];
     const today=day(), tomorrow=new Date(Date.now()+10800000+86400000).toISOString().slice(0,10);
     const yesterday=new Date(Date.now()+10800000-86400000).toISOString().slice(0,10);
-    return [...s.notes.map(x=>"تصحيح مستخدم: "+x),...s.events.filter(x=>[yesterday,today,tomorrow].includes(x.date)).map(x=>
+    return [...(s.adapt?s.shared.map(x=>"ذوق أو ذكرى مشتركة: "+x):[]),...s.notes.map(x=>"تصحيح مستخدم: "+x),...s.events.filter(x=>[yesterday,today,tomorrow].includes(x.date)).map(x=>
       "مناسبة "+(x.date===today?"اليوم":x.date===tomorrow?"غداً":"أمس")+" "+x.name),
       ...(s.adapt?interests(s).map(x=>"موضوع متكرر: "+x):[])];
   }
@@ -357,6 +420,10 @@ function react50(state,text,now,enabled=true){
   window.addEventListener("load",pulse);document.addEventListener("visibilitychange",pulse);setInterval(pulse,50000);
   window.BellaWorkspace40 = {prepare(body){
     const workspace=settings();
+    if(workspace.scope==="auto" && !body.relationshipVector && window.BellaBrainV2?.relationshipSnapshot){
+      const {stage,vector}=window.BellaBrainV2.relationshipSnapshot();
+      body={...body,relationshipVector:{...vector,stage}};
+    }
     if(workspace.scope==="auto"){
       const personal=context50();
       if(personal.length)body={...body,personal50:personal};

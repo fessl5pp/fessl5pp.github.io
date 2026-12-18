@@ -153,7 +153,7 @@ export default async function handler(req, res) {
     plan: metacognitivePlan
   });
   metacognitivePlan = applyBellaConversationPlanningV35(metacognitivePlan, conversationV35);
-  const adaptation=socialPlan50(req.body?.message,history,metacognitivePlan);
+  const adaptation=socialPlan50(req.body?.message,history,metacognitivePlan,req.body?.workspace?.scope==="single"?"new":req.body?.relationshipVector?.stage);
   req.bellaSocial50=adaptation.instruction;
   metacognitivePlan=adaptation.plan;
   metacognitivePlan.goalThreadV31 = goalThreadV31;

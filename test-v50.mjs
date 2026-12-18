@@ -40,3 +40,52 @@ assert.match(voice('شنو',user('شنو'),bot('ها؟')),/كرّر كلامه/)
 assert.doesNotMatch(voice('اي',user('متضايق'),user('نجحت')),/بجدية/);
 assert.doesNotMatch(voice('هلا',bot('SECRET_TEXT')),/SECRET_TEXT/);
 console.log('Conversation, temper, repair, routing and privacy tests passed');
+
+
+assert.match(socialPlan50('هلا',[],plan,'close').instruction,/ميانة قوية/);
+assert.match(socialPlan50('هلا',[],plan,'familiar').instruction,/بينكم معرفة/);
+assert.match(socialPlan50('هلا',[],plan,'friends').instruction,/بينكم ميانة/);
+assert.match(socialPlan50('هلا',[],plan,'constructor').instruction,/بداية تعارف/);
+assert.match(voice('غير الموضوع',bot('شنو صار؟')),/بدون إلحاح/);
+assert.match(voice('نلعب',user('متضايق')),/هدوء الرد/);
+assert.match(voice('اي خوش شغل'),/سخرية/);
+assert.match(voice('هههه',user('لا تطقطقين')),/بلا مزح/);
+const local60={events:[],shared:[],follow:true};
+const ui60={field:()=>({}),state:()=>local60,settings:()=>({scope:'auto'}),day:()=>new Date(Date.now()+10800000).toISOString().slice(0,10),input:{value:''},dialog:{},document:{getElementById:()=>({classList:{contains:()=>true}}),querySelector:()=>null},save50(){},window:{addMsg(){ui60.sent++}},sent:0};
+vm.runInNewContext(src.slice(src.indexOf('  function remember60'),src.indexOf('  field("follow").onchange')),ui60);
+ui60.remember60(local60,'تذكري نكتتنا سالفة القهوة');
+ui60.remember60(local60,'تذكري نكتتنا سالفة القهوة');
+ui60.remember60(local60,'تذكري نكتتنا 12345678');
+assert.equal(local60.shared.length,1);
+ui60.remember60(local60,'ما عندي اختبار باجر');
+assert.equal(local60.events.length,0);
+ui60.remember60(local60,'عندي اختبار باجر');
+assert.equal(local60.events.length,1);
+local60.events[0].date=new Date(Date.now()-21*3600000).toISOString().slice(0,10);
+ui60.followUp60();ui60.followUp60();
+assert.equal(ui60.sent,1);
+
+const speakSrc=fs.readFileSync('bella-voice.js','utf8');
+const controls={firstChild:{},lastChild:{},children:[{},{}]};
+const win={classList:{contains:()=>true}},inp={value:'',addEventListener(){}};
+const nodes={win,inp,bw40:{after(){}}};
+let recognizer,sent,hidden;
+const env={
+  document:{createElement:()=>controls,getElementById:k=>nodes[k],querySelector:()=>null,addEventListener:(k,f)=>{hidden=f;}},
+  window:{confirm:()=>true,addEventListener(){},SpeechRecognition:class{start(){recognizer=this}abort(){this.aborted=true}},
+    send:async()=>{sent=inp.value;inp.value='';return true}},
+  MutationObserver:class{observe(){}},setTimeout,clearTimeout
+};
+vm.runInNewContext(speakSrc,env);
+controls.firstChild.onclick();
+assert.equal(env.window.BellaVoice.calling,true);
+await recognizer.onresult({results:[[{transcript:'يا هلا'}]]});
+assert.equal(sent,'يا هلا');
+const old=recognizer;
+controls.lastChild.onclick();
+assert.notEqual(old,recognizer);
+env.document.hidden=true;hidden();
+assert.ok(recognizer.aborted);
+assert.equal(env.window.BellaVoice.calling,false);
+assert.equal(env.window.BellaVoice.enabled,false);
+console.log('V60 social, event, voice and interruption tests passed');

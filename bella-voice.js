@@ -71,6 +71,7 @@
   }
 
   function stop() {
+    quiet();
     sequence += 1;
     queue.length = 0;
     try { currentSource?.stop?.(); } catch {}
@@ -91,6 +92,7 @@
         utterance.pitch = 1.03;
         utterance.onend = () => resolve(true);
         utterance.onerror = () => resolve(false);
+        utterance.onstart=()=>{if(mySequence===sequence)expression(text);};
         speechSynthesis.speak(utterance);
       } catch {
         resolve(false);
@@ -100,6 +102,7 @@
 
   async function playServer(text, mySequence) {
     const response = await fetch("/api/voice", {
+      ...(typeof AbortSignal.timeout==="function"?{signal:AbortSignal.timeout(25000)}:{}),
       method: "POST",
       headers: { "Content-Type": "application/json", Accept: "audio/mpeg" },
       body: JSON.stringify({ text, mood: currentMood() })
@@ -122,6 +125,7 @@
         resolve(mySequence === sequence);
       };
       currentSource = source;
+      expression(text);
       source.start(0);
     });
   }
@@ -139,6 +143,7 @@
           console.warn("Bella server voice fallback:", error?.message || "unknown");
           await fallbackSpeak(text, mySequence);
         }
+        quiet();
         if (mySequence !== sequence) break;
       }
     } finally {
@@ -183,6 +188,7 @@
   }
 
   function toggle() {
+    if(call)return endCall();
     state.enabled = !state.enabled;
     persist();
     if (state.enabled) {
@@ -222,7 +228,9 @@
             const text = messageText(node);
             if (!text || text.startsWith("بيلا تكتب")) continue;
             node.dataset.bellaVoiceSpoken = "1";
+            const ticket=sequence;
             setTimeout(() => {
+              if(ticket!==sequence || !node.isConnected)return;
               const finalText = messageText(node);
               if (finalText && !finalText.startsWith("بيلا تكتب")) speak(finalText);
             }, 40);
@@ -232,6 +240,87 @@
     });
     observer.observe(box, { childList: true, subtree: true });
   }
+
+
+  let call=null;
+  const win=document.getElementById("win"), input=document.getElementById("inp");
+  const controls=document.createElement("div");
+  controls.id="bellaCall60";
+  controls.innerHTML='<button type="button" data-call>محادثة صوتية</button><span role="status"></span><button type="button" data-cut hidden>بقاطعج</button>';
+  const start=controls.firstChild, status=controls.children[1], cut=controls.lastChild;
+  const SR=window.SpeechRecognition || window.webkitSpeechRecognition;
+  const host=document.getElementById("bw40");
+  if(host && SR && win && input){
+    host.after(controls);
+    new MutationObserver(()=>{if(call&&!win.classList.contains("active"))endCall();})
+      .observe(win,{attributes:true,attributeFilter:["class"]});
+    document.addEventListener("visibilitychange",()=>{if(document.hidden)endCall();});
+    window.addEventListener("pagehide",()=>endCall());
+    input.addEventListener("input",()=>{if(call)endCall();});
+  }
+  function endCall(reason=""){
+    if(!call)return;
+    const old=call; call=null;
+    clearTimeout(old.timer);
+    try{old.rec?.abort();}catch{}
+    stop();
+    state.enabled=old.wasEnabled;
+    start.textContent="محادثة صوتية";status.textContent=reason;cut.hidden=true;syncButton();
+  }
+  function listen(c){
+    if(c!==call)return;
+    if(document.hidden || !win.classList.contains("active") || input.value.trim() ||
+       c.scope!==window.BellaContext?.personalScope?.())return endCall();
+    clearTimeout(c.timer);
+    cut.hidden=true;
+    status.textContent="أسمعك…";
+    try{
+      const rec=c.rec=new SR();
+      rec.lang="ar-KW";rec.continuous=false;rec.interimResults=false;
+      rec.onerror=()=>{if(call===c && c.rec===rec)endCall("تأكد من إذن المايك وجرب مرة ثانية");};
+      rec.onend=()=>{if(call===c && c.rec===rec)endCall("ما وصلني صوت");};
+      rec.onresult=async event=>{
+        if(call!==c || c.rec!==rec)return;
+        c.rec=null;
+        const text=event.results[0][0].transcript.trim();
+        if(!text || input.value.trim() || c.scope!==window.BellaContext?.personalScope?.() ||
+           /^(?:انهي المكالمة|انهي المكالمه|سكري الخط|وقف المكالمة)[.؟]?$/.test(text))return endCall();
+        status.textContent="بيلا ترد…";
+        input.value=text;
+        try{
+          const ok=await window.send();
+          if(c!==call)return;
+          if(ok===false || input.value.trim() || window.BellaPersonal50?.paused())return endCall();
+          const wait=()=>{
+            if(c!==call)return;
+            if(processing || queue.length){
+              cut.hidden=false;
+              c.timer=setTimeout(wait,150);
+            }else listen(c);
+          };
+          c.timer=setTimeout(wait,300);
+        }catch{if(c===call)endCall("تعذر إرسال الكلام");}
+      };
+      rec.start();
+    }catch{endCall("تعذر تشغيل المايك");}
+  }
+  start.onclick=()=>{
+    if(call)return endCall();
+    if(input.value.trim()||document.querySelector(".send:disabled")){status.textContent="خلص رسالتك أول";return;}
+    if(!window.confirm("بيلا بتسمع دورك وترسل كلامك تلقائياً للشات. المتصفح ممكن يعالج الصوت على خوادمه. اضغط إنهاء بأي وقت. نبدأ؟"))return;
+    stop();getAudioContext();
+    call={wasEnabled:state.enabled,scope:window.BellaContext?.personalScope?.()};
+    state.enabled=true;start.textContent="إنهاء";listen(call);
+  };
+  cut.onclick=()=>{if(call){stop();listen(call);}};
+  function expression(text){
+    const avatar=document.getElementById("chatAvatar");
+    if(!avatar)return;
+    avatar.dataset.speaking="yes";
+    const reaction=/ههه|😂|🤣/.test(text)?"laugh":/مبروك|برافو|كفو|فديت/.test(text)?"wink":null;
+    if(reaction)window.reactAvatar?.(reaction);
+  }
+  function quiet(){document.getElementById("chatAvatar")?.removeAttribute("data-speaking");}
 
   migrateLegacyPreference();
 
@@ -245,6 +334,7 @@
 
   window.BellaVoice = Object.freeze({
     version: 9,
+    get calling(){return !!call;},
     get enabled() { return state.enabled; },
     speak,
     stop,

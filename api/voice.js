@@ -92,7 +92,7 @@ export default async function handler(req, res) {
         model: "gpt-4o-mini-tts",
         voice: "coral",
         input: text,
-        instructions: `Speak exactly the supplied Arabic text. Natural young Kuwaiti/Gulf conversational delivery, feminine voice, clear pronunciation, like a casual private voice note rather than a radio host. Do not add words, do not over-act the dialect, and do not exaggerate emojis or punctuation. ${moodInstruction(req.body?.mood)}`,
+        instructions: `Speak exactly the supplied Arabic text. Natural young Kuwaiti/Gulf conversational delivery, feminine voice, clear pronunciation, like a casual private voice note rather than a radio host. For written laughter, give a short natural chuckle. For an explicit sigh or a weary pause, soften the breath. Avoid laughter during distress. Do not add words, do not over-act the dialect, and do not exaggerate emojis or punctuation. ${moodInstruction(req.body?.mood)}`,
         response_format: "mp3"
       })
     });
