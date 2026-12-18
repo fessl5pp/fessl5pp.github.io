@@ -706,7 +706,8 @@
     const h = now.getHours();
     const name = v.name ? ` ${v.name}` : "";
     const line = h >= 2 && h <= 5 ? `ها${name}.. للحين صاحي؟ 😭 شالسالفة؟` : h < 11 ? `صباح الخير${name}، شكو ماكو اليوم؟` : h >= 19 ? `مساك الله بالخير${name}، شصار وياك اليوم؟` : `هلا${name}، شلون يومك للحين؟`;
-    setTimeout(() => addMsg(line, "bot"), 300);
+    // Finish greeting before a game or the first reply can reach the chat.
+    addMsg(line, "bot");
   }
 
   function injectUI() {
