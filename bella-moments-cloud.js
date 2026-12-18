@@ -20,7 +20,7 @@
     try {
       const [configs, moments] = await Promise.all([
         json("bella_moments_config?select=remote_enabled,enabled_categories,rare_chance,legendary_chance,global_intensity&id=eq.1"),
-        json("bella_moments?select=id,text,category,tier,source,pinned_until,created_at&order=created_at.desc&limit=200")
+        json("bella_moments?select=id,text,category,tier,source,pinned_until,created_at&status=eq.approved&is_enabled=eq.true&order=created_at.desc&limit=200")
       ]);
       snapshot = { config: Array.isArray(configs) ? configs[0] || null : null, moments: Array.isArray(moments) ? moments : [] };
       lastLoadedAt = Date.now();

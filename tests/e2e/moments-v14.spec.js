@@ -27,6 +27,7 @@ test('v14 merges approved remote moments and applies the owner global intensity 
   const errors = await boot(page);
   const status = await page.evaluate(() => window.BellaMoments?.status?.());
   expect(status.remote.count).toBe(1);
+  expect(status.remote.poolSize).toBeGreaterThan(status.remote.count);
   expect(status.remote.config.rare_chance).toBeCloseTo(0.12);
   expect(status.remote.config.legendary_chance).toBeCloseTo(0.02);
   expect(status.remote.config.global_intensity).toBe('normal');
@@ -42,4 +43,15 @@ test('guest never gets a Moments Studio owner entry', async ({ page }) => {
   // The owner studio is intentionally lazy-loaded in v34+ for guests.
   expect(await page.evaluate(() => typeof window.BellaMomentsStudio?.open)).toBe('undefined');
   expect(errors).toEqual([]);
+});
+
+test('zero rarity survives refresh and the local dictionary never displaces approved rows', async ({page}) => {
+  await boot(page);
+  const remote = await page.evaluate(() => window.BellaMoments.setRemoteData({
+    config:{rare_chance:0, legendary_chance:0},
+    moments:Array.from({length:200},(_,i)=>({id:'db-'+i,text:'approved test item '+i,category:'normal'}))
+  }).remote);
+  expect(remote.count).toBe(200);
+  expect(remote.config.rare_chance).toBe(0);
+  expect(remote.config.legendary_chance).toBe(0);
 });

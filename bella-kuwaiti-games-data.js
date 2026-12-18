@@ -245,7 +245,7 @@
     const pdfMoments = DATA.rumors.map(item => ({ id: `ultimate-dictionary-rumor-${item.id}`, text: item.text, category: "normal", tier: "common", source: "manual" }));
     const mergeMoments = data => {
       const incoming = Array.isArray(data?.moments) ? data.moments : [], seen = new Set(), merged = [];
-      for (const item of [...pdfMoments, ...incoming]) {
+      for (const item of [...incoming, ...pdfMoments]) {
         const key = norm(item?.text);
         if (!item?.id || !key || seen.has(key)) continue;
         merged.push(item); seen.add(key);
@@ -255,7 +255,7 @@
     };
     const wrapped = Object.freeze({ ...current, __ultimateDictionary: true, setRemoteData(data = {}) { return originalSetRemoteData(mergeMoments(data)); } });
     window.BellaMoments = wrapped;
-    wrapped.setRemoteData({ config: { remote_enabled: true, enabled_categories: ["normal", "cute", "angry", "chill", "morning", "evening", "night", "weekend", "coffee", "university", "gaming", "work", "travel"], global_intensity: "high" }, moments: [] });
+    if (!current.status?.().remote?.loaded) wrapped.setRemoteData({ localOnly: true, config: { remote_enabled: true, enabled_categories: ["normal", "cute", "angry", "chill", "morning", "evening", "night", "weekend", "coffee", "university", "gaming", "work", "travel"], global_intensity: "high" }, moments: [] });
     return true;
   }
 
