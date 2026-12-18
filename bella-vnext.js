@@ -293,12 +293,9 @@
   }
 
   function repeatedReply(text) {
-    const n = norm(text);
-    const count = v.recentUser.filter(x => norm(x) === n).length;
     v.recentUser.push(text);
     v.recentUser = v.recentUser.slice(-6);
     persist();
-    if (count >= 2 && !/^[a-dA-D١-٤1-4]$/.test(text.trim())) return "مو تونا على هالسالفة؟ 😭 إذا تقصد شي ثاني قولها لي من زاوية ثانية.";
     if (v.praiseStreak >= 4) {
       v.praiseStreak = 0;
       persist();
