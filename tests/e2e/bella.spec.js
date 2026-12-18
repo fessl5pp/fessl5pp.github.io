@@ -353,5 +353,5 @@ test('phone owner view shows monthly ledger, live accounts, pricing and limit se
   await panel.locator('[data-day]').fill('2');
   await panel.locator('[data-budget]').click();
   await expect.poll(()=>page.evaluate(()=>window.savedSettings?.day)).toBe(2);
-  await expect(page.getByText('إدارة الباقة')).toBeVisible();
+  await expect(page.locator('.bella-owner-user').getByText('إدارة الباقة',{exact:true})).toBeVisible();
 });
