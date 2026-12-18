@@ -1,3 +1,4 @@
+import { workspaceInstruction } from "../lib/bella-workspace-v40.js";
 import { claimBellaAi } from "../lib/bella-control.js";
 import { checkBellaAccountAccess, rejectSuspendedAccount } from "../lib/bella-account-access.js";
 import { bellaPersonaInstruction } from "../lib/bella-persona.js";
@@ -115,7 +116,7 @@ function controlError(res, claim) {
   return res.status(503).json({ error: "بيلا موقوفة مؤقتًا من مركز المالك.", control: claim?.reason || "disabled" });
 }
 
-function rejectInvalidRequest(req, res) {
+export function rejectInvalidRequest(req, res) {
   const contentType = String(req.headers["content-type"] || "").split(";")[0].trim().toLowerCase();
   if (contentType !== "application/json") { res.status(415).json({ error: "Content-Type must be application/json" }); return true; }
   const contentLength = Number(req.headers["content-length"] || 0);
@@ -273,7 +274,8 @@ ${untrustedUserContext}
 - لا تختلقين أخبار اليوم أو الأسعار أو النتائج أو حالة الأماكن بدون تحقق حي.
 - إذا السؤال حساس أو عالي المخاطر، قدمي جواب آمن ودقيق بدون ما تغيرين هوية بيلا.
 
-${audience.instruction}`;
+${audience.instruction}
+${workspaceInstruction(req.body?.workspace)}`;
 
   const timeoutMs = BASE_TIMEOUT_MS + (intelligence.reasoning.effort === "high" ? 18000 : intelligence.reasoning.effort === "medium" ? 9000 : 0);
   const controller = new AbortController();

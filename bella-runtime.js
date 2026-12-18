@@ -53,6 +53,7 @@
         body = window.BellaPersonality.enrichPayload(body);
       }
 
+      if (window.BellaWorkspace40) body = window.BellaWorkspace40.prepare(body);
       const streamRequested = window.BellaSpeed?.supportsStreaming?.() === true;
       const headers = new Headers(init.headers || {});
       if (streamRequested) {

@@ -1,4 +1,5 @@
-import chatHandler from "./chat.js";
+import { scopeWorkspace } from "../lib/bella-workspace-v40.js";
+import chatHandler, { rejectInvalidRequest } from "./chat.js";
 import { checkBellaAccountAccess, rejectSuspendedAccount } from "../lib/bella-account-access.js";
 import { requireBellaOwner } from "../lib/bella-owner-access.js";
 import { handleBellaOwnerPersonaPreview } from "../lib/bella-owner-persona-preview.js";
@@ -120,6 +121,8 @@ export default async function handler(req, res) {
   if (rejectSuspendedAccount(res, access)) return;
   req.__bellaAccountVerified = access;
 
+  if (req.body?.workspace && rejectInvalidRequest(req, res)) return;
+  req.body = scopeWorkspace(req.body);
   const history = Array.isArray(req.body?.history) ? req.body.history : [];
 
   // v31 is ephemeral and server-derived from the current request + recent user/assistant history.
@@ -165,6 +168,7 @@ export default async function handler(req, res) {
   // while the actual user message remains untouched. Failure is non-blocking.
   // Defer paid embeddings until the core handler validates and claims the request.
   req.__bellaEnrichMemoryAfterClaim = async () => {
+    if (["recent","single"].includes(req.body?.workspace?.scope)) return;
     try {
       req.bellaSemanticMemoryV30 = await enrichBellaSemanticMemoryV30(req);
     } catch {
