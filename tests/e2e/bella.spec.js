@@ -233,3 +233,55 @@ test('packaged workspace loads and applies response options', async ({ page }) =
   await expect(panel.locator('[data-card]')).toContainText('1 + 1');
   expect(errors).toEqual([]);
 });
+
+test('study scores each attempt once, retries mistakes and handles text files',async({page})=>{
+ const errors=await bootBella(page);
+ await page.evaluate(()=>(window.openChat||window.__openBella)());
+ await page.locator('#bw40 button').last().click();
+ const panel=page.locator('#bw40panel');
+ const quiz=panel.locator('[data-quiz]');
+ await panel.locator('textarea').fill('Q | A');
+ await quiz.click();
+ await expect(panel.locator('[data-score]')).toContainText('٤ أجوبة');
+ await panel.locator('[data-clear]').click();
+ await panel.locator('[data-file]').setInputFiles({name:'Study.txt',mimeType:'text/plain',buffer:Buffer.from('Q1 | A1\nQ2 | A2\nQ3 | A3\nQ4 | A4')});
+ await expect(panel.locator('textarea')).toHaveValue(/Q4/);
+ await quiz.click();
+ async function answer(wrong){
+   const question=await panel.locator('[data-card] p').innerText();
+   const expected=question.replace('Q','A');
+   const buttons=panel.locator('.bw-options button');
+   await expect(buttons).toHaveCount(4);
+   const values=await buttons.allTextContents();
+   const index=values.findIndex(v=>v.endsWith(expected)!==wrong);
+   expect(index).toBeGreaterThanOrEqual(0);
+   await buttons.nth(index).click();
+   await expect(panel.locator('.bw-options button:disabled')).toHaveCount(4);
+   await panel.locator('[data-card] > button').click();
+ }
+ for(let i=0;i<4;i++)await answer(i===0);
+ await expect(panel.locator('[data-score]')).toContainText('75٪');
+ await panel.getByText('أعد الأخطاء فقط').click();
+ await answer(false);
+ await expect(panel.locator('[data-score]')).toContainText('100٪');
+ await panel.locator('[data-edit]').click();
+ await expect(panel.locator('textarea')).toHaveValue(/Q4/);
+ expect(errors).toEqual([]);
+});
+test('search filters and card extraction use the visible conversation',async({page})=>{
+ await bootBella(page);
+ await page.evaluate(()=>{
+   (window.openChat||window.__openBella)();
+   const msg=document.createElement('div');msg.className='m bot';msg.textContent='V42 | Bella';document.querySelector('#box').append(msg);
+ });
+ const bar=page.locator('#bw40 button'),panel=page.locator('#bw40panel');
+ await bar.nth(1).click();
+ await panel.locator('input[type=search]').fill('V42');
+ await panel.getByText('☆ فضّل').click();
+ await panel.locator('[data-who=star]').click();
+ await expect(panel.locator('article')).toHaveCount(1);
+ await panel.locator('header button').click();
+ await bar.last().click();
+ await panel.locator('[data-import]').click();
+ await expect(panel.locator('textarea')).toHaveValue(/V42/);
+});
