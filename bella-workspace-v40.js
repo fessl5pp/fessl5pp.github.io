@@ -220,36 +220,38 @@ function react50(state,text,now,enabled=true){
   const urgent=/طوارئ|طارئ|اسعاف|انتح|اذي نفسي|اموت|اختنق|اتنفس|نزيف|حريق|اغتصاب|استغاث|ساعدني بسرعه|الحقني|خطر|اغمي|جرعه|طبيب|الم صدر|emergency|suicid|self.harm|overdose|911|112|999|danger|can't breathe|kill myself|امسح.*ذاكر|انس[ي]? كل شي/.test(t);
   if(!enabled){state.hits=state.until=state.last=0;return null;}
   if(urgent)return null;
-  if(state.until>now)return {silent:true};
-  if(state.until || now-state.last>300000)state.hits=state.until=state.last=0;
-  if(/^(?:يا بيلا |بيلا )?(?:اسف|اسفه|سامحيني|حقج علي|حقك علي|ما قصدت|امزح|اتغشمر)(?: |$)/.test(t)){
-    const upset=state.hits;state.hits=state.last=0;
-    if(upset && t.split(" ").length<=3)return {reply:"خلاص طاف، ما بخاطري شي 🤍",calm:true};
+  const repair=/^(?:يا بيلا |بيلا |انا )?(?:اسف|اسفه|سامحيني|حقج علي|حقك علي|ما قصدت|امزح|اتغشمر)(?: |$)/.test(t);
+  const playful=/😂|🤣|ههه|اطقطق|امزح|اتغشمر/.test(t);
+  if(repair || /زعلان|متضايق|ضايق خلقي|مو وقت|لا تطقطق|بفضفض/.test(t)){
+    state.hits=state.until=state.last=state.jokedAt=0;
     return null;
   }
-  const playful=/😂|🤣|هههه|اطقطق|امزح|اتغشمر/.test(t);
-  const insult=/^(?:(?:يا )?بيلا )?(?:(?:انتي|انت|يا) )?(?:غبيه|غبي|حماره|حمار|تافهه|فاشله|زباله|انقلعي|انقلع|تقلعي|تقلع|اخرسي|يا كلبه|كلبه)(?:$| (?:انتي|انت|يا بيلا|بيلا|والله|حيل|ترجمي.*|سوي.*)$)/.test(t);
-  if(playful)return null;
-  if(insult){
-    state.refused=false;
-    state.last=now;state.hits=(state.hits||0)+1;
-    if(state.hits>=3){
-      state.until=now+300000;
-      return {reply:"بس، بفصل خمس دقايق عن السوالف. عقبها نرجع بهدوء.",angry:true};
-    }
-    return {reply:state.hits===1?"شدعوة؟ كلّمني عدل عشان نتفاهم.":"خلاص عاد، الثالثة ثابته تقلع يلا !",angry:true};
+  if(state.until>now)return {silent:true};
+  if(state.until || now-state.last>300000)state.hits=state.until=state.last=0;
+  if(playful){
+    state.jokedAt=now;
+    state.hits=state.last=0;
+    return null;
   }
-  if(state.hits>=2 && !state.refused && /^(?:يا بيلا |بيلا )?(?:ابي[جك] |ممكن |تكفين )?(?:ترجمي|ترجم|اختصري|حلي|سوي|اكتبي|جاوبي|اشرحي|ساعديني)/.test(t)){
-    state.refused=true;
-    return {reply:/ترجم/.test(t)?"لا والله، شرهان! بعد تبيني أترجم لك؟ أقول تقلّع بس 😤":"شرهان بعد هالحچي؟ خلّني أروق شوي.",angry:true};
+  const insult=/^(?:(?:يا )?بيلا )?(?:(?:انتي|انت|يا) )?(?:غبيه|غبي|حماره|حمار|تافهه|فاشله|زباله|انقلعي|انقلع|تقلعي|تقلع|اخرسي|يا كلبه|كلبه)(?:$| (?:انتي|انت|يا بيلا|بيلا|والله|حيل)$)/.test(t);
+  const joking=state.jokedAt && now>=state.jokedAt && now-state.jokedAt<60000;
+  state.jokedAt=0;
+  if(!insult || joking){
+    state.hits=state.last=0;
+    return null;
   }
-  return null;
+  state.last=now;
+  state.hits=(state.hits||0)+1;
+  // Let the conversation model handle both turns before the optional pause.
+  if(state.hits<3)return null;
+  state.until=now+300000;
+  return {reply:"بس، خلّنا نروق خمس دقايق ونرد نسولف.",angry:true};
 }
   const profile=document.createElement("details");
   profile.id="bellaPersonal50";
   profile.innerHTML=`<summary>شخصية بيلا ومناسباتي</summary>
   <p data-member></p>
-  <label><input type="checkbox" data-temper checked> تسمح لبيلا تزعل وتوقف السوالف ٥ دقايق بعد ٣ إهانات مباشرة</label>
+  <label><input type="checkbox" data-temper checked> تسمح لبيلا تزعل وتوقف السوالف ٥ دقايق بعد ٣ إهانات متتالية بدون مزح</label>
   <label><input type="checkbox" data-adapt> تذكّري أسلوبي واهتماماتي على هالجهاز</label>
   <p>تقدر تطفي الزعل بأي وقت. التفضيلات والمناسبات محلية لهالحساب أو لزائر المتصفح. بيانات الزائر مشتركة على الجهاز.</p>
   <label>مناسبة تبيني أتذكرها<input data-event maxlength="65" placeholder="مثال اختبار الدوائر"></label>
@@ -300,7 +302,7 @@ function react50(state,text,now,enabled=true){
     badge.hidden=!(left>0 && remoteTemper && s.temper!==false);
     if(!badge.hidden)badge.textContent="بيلا تروق · "+Math.floor(left/60)+":"+String(left%60).padStart(2,"0")+" · للطوارئ اكتب «طارئ» مع طلبك";
   }
-  field("temper").onchange=()=>{const s=state();if(!s)return;s.temper=field("temper").checked;s.until=s.hits=0;save50();tick();};
+  field("temper").onchange=()=>{const s=state();if(!s)return;s.temper=field("temper").checked;s.until=s.hits=s.jokedAt=0;save50();tick();};
   field("adapt").onchange=()=>{const s=state();if(!s)return;s.adapt=field("adapt").checked;if(!s.adapt){s.topics={};delete s.detail;}save50();show50();};
   field("add").onclick=()=>{
     const s=state(),name=field("event").value.trim(),date=field("date").value;
