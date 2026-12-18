@@ -13,7 +13,7 @@ for(const scope of ['single','recent']){
 }
 assert.equal(body.memory.length,1);
 assert.equal(workspaceInstruction({task:'__proto__',length:'evil'}),'');
-for(const task of ['teach','quiz','translate','plan','debug']){
+for(const task of ['cards','english','interview','teach','quiz','translate','plan','debug']){
  const instructions=workspaceInstruction({task});
  assert.ok(instructions.length>100);
  assert.notEqual(instructions,workspaceInstruction({task,length:'short'}));
