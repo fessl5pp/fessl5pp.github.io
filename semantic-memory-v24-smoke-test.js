@@ -101,6 +101,19 @@ ok(audience({message:'كلميني باللهجة العراقية',preference:{
 ok(audience({message:'اي',history:[{role:'user',content:'كلميني باللهجة المغربية'}]}).dialect === 'moroccan', 'explicit dialect carries through conversation');
 ok(audience({message:'اي',history:[{role:'assistant',content:'أنا بنت'}],userName:'محمد'}).address === 'male', 'assistant speech is not user identity');
 ok(audience({message:'انا بنت',userName:'محمد',preference:{address:'male'}}).address === 'female', 'current correction overrides manual setting for turn');
+for (const [message, address, dialect] of [
+  ['يا بيلا لو سمحتي أنا ولد وكلّميني عراقي','male','iraqi'],
+  ['تكفين يا بيلا أنا بنت، ردي بالمصري','female','egyptian'],
+  ['من فضلج أبيج تكلميني بالسعودي','neutral','saudi'],
+  ['أبيج تردين علي باللهجة العراقية','neutral','iraqi'],
+  ['«أنا بنت»','neutral','kuwaiti'],
+  ['"كلميني عراقي"','neutral','kuwaiti'],
+  ['ترجم أنا ولد وكلمني عراقي','neutral','kuwaiti'],
+  ['أنا ولد وصديقي يقول كلميني عراقي','male','kuwaiti']
+]) {
+  const result = audience({message, preference:{address:'neutral',dialect:'kuwaiti'}});
+  ok(result.address === address && result.dialect === dialect, message);
+}
 // V38: conversational corrections and direct requests must survive real phrasing.
 for (const [message, expected] of [
   ['يا بيلا أنا بنت','female'], ['أنا مو ولد، أنا بنت','female'],
