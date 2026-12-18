@@ -480,8 +480,8 @@
     const labels={startKuwaitiChallenge:["تحدي كويتي","10 أسئلة · 4 خيارات"],startBoxGame:["شنو بالصندوق؟","10 أسئلة · 4 خيارات"],startProverbGame:["أكمل المثل","سهل / متوسط / صعب"],dailyWisdom:["حكمة اليوم","سؤال يومي + تدريب"]};
     Object.entries(labels).forEach(([action,[name,smallText]])=>{
       let b=hub.querySelector(`[data-action="${action}"]`); if(!b)return;
-      b.querySelector("b") && (b.querySelector("b").textContent=name);
-      let small=b.querySelector("small"); if(!small){small=document.createElement("small");b.appendChild(small);} small.textContent=smallText;
+      const heading=b.querySelector("b"); if(heading && heading.textContent!==name) heading.textContent=name;
+      let small=b.querySelector("small"); if(!small){small=document.createElement("small");b.appendChild(small);} if(small.textContent!==smallText) small.textContent=smallText;
       if(action==="dailyWisdom" && b.parentElement!==grid) grid.appendChild(b);
     });
     if(light && !light.querySelector("button")) light.remove();
@@ -517,7 +517,13 @@
     window.openBellaGameLeaderboard=()=>openLeaderboard("weekly");
     window.openBellaGameSettings=openGameSettings;
     installActivityWrapper(); decorateActivities();
-    if(!activityObserver){activityObserver=new MutationObserver(()=>decorateActivities());activityObserver.observe(document.body||document.documentElement,{childList:true,subtree:true});}
+    if(!activityObserver){
+      // The modal is mounted directly on body. Never observe our own label edits.
+      activityObserver=new MutationObserver(records=>{
+        if(records.some(r=>Array.from(r.addedNodes).some(n=>n.id==="bellaActivities"))) queueMicrotask(decorateActivities);
+      });
+      activityObserver.observe(document.body||document.documentElement,{childList:true});
+    }
   }
 
   window.BellaUltimateContent=Object.freeze({

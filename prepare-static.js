@@ -33,6 +33,8 @@ const exactFiles = new Set([
   'sw.js',
   'manifest.json',
   'favicon.svg',
+  'bella-workspace-v40.css',
+  'bella-workspace-v40.js',
   ...moduleFiles
 ]);
 
@@ -64,7 +66,13 @@ for (const file of required) {
   if (!fs.existsSync(path.join(outDir, file))) fail(`missing static release asset ${file}`);
 }
 
-const unexpectedJs = fs.readdirSync(outDir).filter(file => /^bella-.*\.js$/i.test(file) && !moduleFiles.includes(file));
+const unexpectedJs = fs.readdirSync(outDir).filter(file => /^bella-.*\.js$/i.test(file) && !exactFiles.has(file));
 if (unexpectedJs.length) fail(`unreferenced Bella JS shipped: ${unexpectedJs.join(', ')}`);
 
 console.log(`Bella static output prepared (${fs.readdirSync(outDir).length} files; ${moduleFiles.length} referenced browser modules only).`);
+
+const html = fs.readFileSync(path.join(outDir, 'index.html'), 'utf8');
+for (const [, asset] of html.matchAll(/(?:src|href)=["']\/([^"'?#]+\.(?:js|css))(?:[?#][^"']*)?["']/gi)) {
+  if (asset === "_vercel/insights/script.js") continue; // injected by the host
+  if (!fs.existsSync(path.join(outDir, asset))) fail('Missing page dependency ' + asset);
+}

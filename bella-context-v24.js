@@ -1,7 +1,7 @@
 (() => {
   "use strict";
 
-  const STORAGE_KEY = "bella_context_v1";
+
   const MAX_CONTEXT = 14;
   const RECENT_KEEP = 8;
   const OLDER_KEEP = 6;
@@ -52,34 +52,10 @@
     return Math.pow(0.5, ageDays / HALF_LIFE_DAYS);
   }
 
-  function storedTurns() {
-    try {
-      const raw = JSON.parse(localStorage.getItem(STORAGE_KEY) || "null");
-      return Array.isArray(raw?.turns)
-        ? raw.turns.filter(x => x && (x.role === "user" || x.role === "assistant") && typeof x.content === "string").slice(-56)
-        : [];
-    } catch { return []; }
-  }
-
-  function mergeHistory(baseHistory = []) {
-    const out = [];
-    const push = item => {
-      if (!item || !["user", "assistant"].includes(item.role) || !item.content) return;
-      const content = String(item.content).trim().slice(0, 900);
-      const key = `${item.role}|${normalize(content)}`;
-      if (!content || out.slice(-20).some(x => x.key === key)) return;
-      out.push({ role: item.role, content, ts: Number(item.ts || 0), key, order: out.length });
-    };
-    for (const item of storedTurns()) push(item);
-    for (const item of Array.isArray(baseHistory) ? baseHistory : []) push(item);
-    return out;
-  }
-
   function buildHistory(currentText, baseHistory = []) {
+    if (!base.isCurrentScope()) return [];
     if (base.isEnabled?.() === false) return Array.isArray(baseHistory) ? baseHistory.slice(-MAX_CONTEXT) : [];
-    const current = normalize(currentText);
-    const merged = mergeHistory(baseHistory);
-    if (merged.length && merged[merged.length - 1].role === "user" && normalize(merged[merged.length - 1].content) === current) merged.pop();
+    const merged = base.mergeBaseHistory(baseHistory,currentText);
     if (merged.length <= MAX_CONTEXT) return merged.map(({ role, content }) => ({ role, content }));
 
     const recentStart = Math.max(0, merged.length - RECENT_KEEP);
@@ -110,7 +86,7 @@
     hybridContextV24: true,
     conceptSimilarity,
     temporalScore,
-    diagnostics: () => ({ release: "v24", storedTurns: storedTurns().length, recentKeep: RECENT_KEEP, olderKeep: OLDER_KEEP, halfLifeDays: HALF_LIFE_DAYS })
+    diagnostics: () => ({ release: "v24", storedTurns: base.storedTurns().length, recentKeep: RECENT_KEEP, olderKeep: OLDER_KEEP, halfLifeDays: HALF_LIFE_DAYS })
   });
 
   window.BellaContextV24 = api;

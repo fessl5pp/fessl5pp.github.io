@@ -3,6 +3,8 @@
 
   const nativeFetch = window.fetch.bind(window);
   const API_TIMEOUT_MS = 30000;
+  // Chat can include 43s generation, 22s review and context retrieval.
+  const CHAT_TIMEOUT_MS = 90000;
   const RETRIES = 0;
 
   function requestUrl(input) {
@@ -143,6 +145,10 @@
     if (!isGuardedUrl(input)) return nativeFetch(input, init);
     if (navigator.onLine === false) return syntheticErrorResponse();
 
+    const chat = requestUrl(input).startsWith("/api/chat");
+    if (chat && window.BellaContext?.isCurrentScope?.() === false) {
+      return syntheticErrorResponse("تغيّر الحساب، حدّث الصفحة قبل الإرسال.");
+    }
     const prepared = prepareChatRequest(input, init);
     const preparedInit = prepared.init;
     let lastError = null;
@@ -155,7 +161,7 @@
         if (externalSignal.aborted) controller.abort();
         else externalSignal.addEventListener("abort", abortFromOutside, { once: true });
       }
-      const timer = setTimeout(() => controller.abort(), API_TIMEOUT_MS);
+      const timer = setTimeout(() => controller.abort(), chat ? CHAT_TIMEOUT_MS : API_TIMEOUT_MS);
 
       try {
         const response = await nativeFetch(input, { ...preparedInit, signal: controller.signal });

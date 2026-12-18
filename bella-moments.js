@@ -211,16 +211,21 @@
     return { id: `remote:${row.id}`, dbId: row.id, text, category, tier, source: row.source === "ai" ? "ai" : "manual", pinnedUntil: row.pinned_until || null };
   }
 
+  function probability(value, fallback, ceiling) {
+    const chance = value == null || value === "" ? NaN : Number(value);
+    return Number.isFinite(chance) ? Math.max(0, Math.min(ceiling, chance)) : fallback;
+  }
+
   function setRemoteData(data = {}) {
     const cfg = data?.config && typeof data.config === "object" ? data.config : {};
     const moments = Array.isArray(data?.moments) ? data.moments.map(normalizeRemoteMoment).filter(Boolean).slice(0, 200) : [];
     remote = {
-      loaded: true,
+      loaded: data.localOnly !== true,
       config: {
         remote_enabled: cfg.remote_enabled !== false,
         enabled_categories: Array.isArray(cfg.enabled_categories) ? cfg.enabled_categories.filter(x => ALL_CATEGORIES.includes(x)) : [...ALL_CATEGORIES],
-        rare_chance: Math.max(0, Math.min(.35, Number(cfg.rare_chance) || .095)),
-        legendary_chance: Math.max(0, Math.min(.10, Number(cfg.legendary_chance) || .018)),
+        rare_chance: probability(cfg.rare_chance, .095, .35),
+        legendary_chance: probability(cfg.legendary_chance, .018, .10),
         global_intensity: normalizeIntensity(cfg.global_intensity || "high")
       },
       moments
@@ -267,8 +272,8 @@
     }
 
     const cfg = remote.config || {};
-    const legendaryChance = state.cycles >= 6 ? Math.max(0, Math.min(.10, Number(cfg.legendary_chance) || .018)) : 0;
-    const rareChance = Math.max(0, Math.min(.35, Number(cfg.rare_chance) || (effectiveIntensity() === "high" ? .095 : effectiveIntensity() === "normal" ? .075 : .055)));
+    const legendaryChance = state.cycles >= 6 ? probability(cfg.legendary_chance, .018, .10) : 0;
+    const rareChance = probability(cfg.rare_chance, effectiveIntensity() === "high" ? .095 : effectiveIntensity() === "normal" ? .075 : .055, .35);
     const roll = Math.random();
     const tier = roll < legendaryChance ? "legendary" : roll < legendaryChance + rareChance ? "rare" : "common";
     const category = tier === "common" ? chooseCommonCategory() : "normal";
@@ -371,7 +376,7 @@
     return {
       enabled, intensity, effectiveIntensity: effectiveIntensity(), lastToastAt, lastRumorAt, seriousUntil,
       cycles: state.cycles, privacy: "topic-tags-only-no-chat-text", session: { ...session },
-      remote: { loaded: remote.loaded, count: remote.moments.length, config: { ...remote.config } }
+      remote: { loaded: remote.loaded, count: remote.moments.filter(x => !String(x.dbId).startsWith("ultimate-dictionary-rumor-")).length, poolSize: remote.moments.length, config: { ...remote.config } }
     };
   }
 
