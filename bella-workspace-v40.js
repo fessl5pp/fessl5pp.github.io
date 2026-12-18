@@ -237,7 +237,7 @@ function react50(state,text,now,enabled=true){
       state.until=now+300000;
       return {reply:"بس، بفصل خمس دقايق عن السوالف. عقبها نرجع بهدوء.",angry:true};
     }
-    return {reply:state.hits===1?"شدعوة؟ كلّمني عدل عشان نتفاهم.":"خلاص عاد، الثالثة باخذ لي خمس دقايق 😤",angry:true};
+    return {reply:state.hits===1?"شدعوة؟ كلّمني عدل عشان نتفاهم.":"خلاص عاد، الثالثة ثابته تقلع يلا !",angry:true};
   }
   if(state.hits>=2 && !state.refused && /^(?:يا بيلا |بيلا )?(?:ابي[جك] |ممكن |تكفين )?(?:ترجمي|ترجم|اختصري|حلي|سوي|اكتبي|جاوبي|اشرحي|ساعديني)/.test(t)){
     state.refused=true;
