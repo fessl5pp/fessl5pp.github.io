@@ -1,0 +1,14 @@
+#bw40{display:flex;gap:6px;padding:5px 10px;overflow-x:auto;flex:none;scrollbar-width:none}
+#bw40 button,#bw40panel button{font:inherit;color:#e5ecff;border:1px solid #45465c;background:#242639;border-radius:16px;padding:8px 12px;cursor:pointer}
+#bw40 button{white-space:nowrap;font-size:13px;min-height:36px}
+#bw40 .chosen,#bw40panel [data-done],#bw40panel [data-start]{background:#a9f4de;color:#12282a}
+#bw40panel{position:fixed;inset:0;margin:auto;width:min(92vw,460px);max-height:84dvh;overflow:auto;box-sizing:border-box;background:#151724;color:#f4f6ff;border:1px solid #43465d;border-radius:24px;padding:18px;font:16px/1.65 system-ui;color-scheme:dark;overflow-wrap:anywhere}
+#bw40panel::backdrop{background:#050714aa;backdrop-filter:blur(5px)}
+#bw40panel header{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+#bw40panel strong{font-size:20px}
+#bw40panel [hidden]{display:none!important}
+#bw40panel :is(select,input,textarea){display:block;background:#222537;color:inherit;box-sizing:border-box;width:100%;font:inherit;border-radius:12px;border:1px solid #54566e;padding:10px;margin:5px 0 14px}
+#bw40panel p{white-space:pre-wrap;margin:12px 0;color:#c9cde3}
+#bw40panel article{border-top:1px solid #393c51;padding-bottom:12px}
+#bw40panel button{margin:3px;font-size:15px}
+#bw40panel [data-card] p{color:#a9f4de;font-size:18px}
