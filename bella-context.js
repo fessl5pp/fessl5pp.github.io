@@ -1,7 +1,24 @@
 (() => {
   "use strict";
 
-  const STORAGE_KEY = "bella_context_v1";
+  const SESSION_KEY = "bella_account_session_v1";
+  // This label partitions local history only. Authentication stays server-side.
+  function scope() {
+    try {
+      const token = JSON.parse(localStorage.getItem(SESSION_KEY) || "null")?.access_token;
+      if (!token) return "guest";
+      const encoded = token.split(".")[1].replace(/-/g,"+").replace(/_/g,"/");
+      const sub = JSON.parse(atob(encoded.padEnd(Math.ceil(encoded.length/4)*4,"="))).sub;
+      return typeof sub === "string" && /^[a-z0-9-]{1,80}$/i.test(sub) ? "user:" + sub : null;
+    } catch { return null; }
+  }
+  // Never import the old shared key: its original owner cannot be determined.
+  const owner = scope();
+  const STORAGE_KEY = "bella_context_v41:" + owner;
+  const isCurrentScope = () => owner === scope();
+  window.addEventListener("storage", event => {
+    if ((event.key === SESSION_KEY || event.key === null) && !isCurrentScope()) location.reload();
+  });
   const SETTINGS_KEY = "bella_ui_settings_v1";
   const MAX_TURNS = 56;
   const MAX_CONTENT = 700;
@@ -48,10 +65,11 @@
   }
 
   function enabled() {
-    return settings().longContext !== false;
+    return owner !== null && isCurrentScope() && settings().longContext !== false;
   }
 
   function load() {
+    if (!owner) return { version: 2, turns: [] };
     try {
       const raw = JSON.parse(localStorage.getItem(STORAGE_KEY) || "null");
       const now = Date.now();
@@ -166,8 +184,6 @@
     }
     if (isNoise(role, clean)) return;
 
-    const last = state.turns[state.turns.length - 1];
-    if (last && last.role === role && normalize(last.content) === normalize(clean)) return;
 
     state.turns.push({ role, content: clean, ts: Date.now() });
     state.turns = state.turns.slice(-MAX_TURNS);
@@ -186,10 +202,12 @@
     const box = document.getElementById("box");
     if (!box) return;
 
+    const observed = new WeakSet();
     const take = node => {
       if (!(node instanceof HTMLElement) || !node.classList.contains("m")) return;
       const role = node.classList.contains("user") ? "user" : node.classList.contains("bot") ? "assistant" : null;
-      if (!role) return;
+      if (!role || observed.has(node)) return;
+      observed.add(node);
       queueMicrotask(() => recordTurn(role, cleanNodeText(node)));
     };
 
@@ -200,25 +218,31 @@
     observer.observe(box, { childList: true });
   }
 
-  function mergeBaseHistory(baseHistory) {
-    const merged = state.turns.map((x, i) => ({ role: x.role, content: x.content, order: i }));
-    let order = merged.length;
-    for (const item of Array.isArray(baseHistory) ? baseHistory : []) {
-      if (!item || !["user", "assistant"].includes(item.role) || !item.content) continue;
-      const content = String(item.content).trim().slice(0, MAX_CONTENT);
-      if (isNoise(item.role, content)) continue;
-      const recentMatch = merged.slice(-18).some(x => x.role === item.role && normalize(x.content) === normalize(content));
-      if (!recentMatch) merged.push({ role: item.role, content, order: order++ });
-    }
-    return merged;
+  function storedTurns() {
+    return enabled() ? state.turns.filter(x => !x.ts || Date.now() - x.ts < RETENTION_MS).map(x => ({...x})) : [];
+  }
+
+  function mergeBaseHistory(baseHistory, currentText) {
+    const previous = storedTurns();
+    const last = previous.at(-1);
+    // The DOM history already excludes the pending send.
+    if (last?.role === "user" && last.content === String(currentText || "").replace(/\s+/g," ").trim().slice(0,MAX_CONTENT)) previous.pop();
+    const visible = (Array.isArray(baseHistory) ? baseHistory : [])
+      .filter(x => ["user","assistant"].includes(x?.role) && typeof x.content === "string" && !isNoise(x.role,x.content))
+      .slice(-MAX_TURNS).map(x => ({role:x.role,content:x.content.replace(/\s+/g," ").trim().slice(0,900)}));
+    // Collapse only the contiguous overlap between two views of the same turns.
+    let n = Math.min(previous.length, visible.length);
+    while (n && !visible.slice(0,n).every((x,i) => {
+      const y = previous[previous.length-n+i];
+      return x.role === y.role && x.content.slice(0,MAX_CONTENT) === y.content;
+    })) n--;
+    return previous.slice(0,previous.length-n).concat(visible).map((x,order)=>({...x,order}));
   }
 
   function buildHistory(currentText, baseHistory = []) {
+    if (!isCurrentScope()) return [];
     if (!enabled()) return Array.isArray(baseHistory) ? baseHistory.slice(-14) : [];
-
-    let merged = mergeBaseHistory(baseHistory);
-    const current = normalize(currentText);
-    if (merged.length && merged[merged.length - 1].role === "user" && normalize(merged[merged.length - 1].content) === current) merged.pop();
+    const merged = mergeBaseHistory(baseHistory,currentText);
     if (merged.length <= 14) return merged.map(({ role, content }) => ({ role, content: content.slice(0, 900) }));
 
     const recentStart = Math.max(0, merged.length - 10);
@@ -356,7 +380,8 @@
     clear,
     setEnabled,
     isEnabled: enabled,
-    size: () => state.turns.length
+    storedTurns, mergeBaseHistory, isCurrentScope,
+    size: () => storedTurns().length
   });
 
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start, { once: true });

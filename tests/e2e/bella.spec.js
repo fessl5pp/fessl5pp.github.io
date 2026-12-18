@@ -208,3 +208,28 @@ test('mobile viewport keeps pinch zoom and has no horizontal layout overflow', a
   expect(layout.chat).toBeLessThanOrEqual(layout.innerWidth + 1);
   expect(pageErrors).toEqual([]);
 });
+
+test('packaged workspace loads and applies response options', async ({ page }) => {
+  const errors = await bootBella(page);
+  await page.evaluate(() => (window.openChat || window.__openBella)());
+  const bar = page.locator('#bw40');
+  await expect(bar.locator('button')).toHaveCount(3);
+  await expect(bar).toHaveCSS('display','flex');
+  await bar.locator('button').first().click();
+  const panel = page.locator('#bw40panel');
+  await panel.locator('[name=task]').selectOption('quiz');
+  await panel.locator('[name=scope]').selectOption('single');
+  await panel.locator('[data-done]').click();
+  const payload = await page.evaluate(() => window.BellaWorkspace40.prepare({history:[{role:'user',content:'old'}],memory:['old']}));
+  expect(payload.history).toEqual([]);
+  expect(payload.memory).toEqual([]);
+  expect(payload.workspace.task).toBe('quiz');
+  await bar.locator('button').nth(1).click();
+  await expect(panel.locator('input[type=search]')).toBeVisible();
+  await panel.locator('header button').click();
+  await bar.locator('button').last().click();
+  await panel.locator('textarea').fill('1 + 1 | 2');
+  await panel.locator('[data-start]').click();
+  await expect(panel.locator('[data-card]')).toContainText('1 + 1');
+  expect(errors).toEqual([]);
+});
