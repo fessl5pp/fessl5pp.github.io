@@ -326,7 +326,7 @@ test('opt-in context is withheld in single-message mode',async({page})=>{
 
 test('phone owner view shows monthly ledger, live accounts, pricing and limit settings using fixtures',async({page})=>{
   await page.setViewportSize({width:390,height:844});
-  await page.route('**/owner-v50-fixture',route=>route.fulfill({contentType:'text/html',body:'<!doctype html><html dir="rtl"><meta name="viewport" content="width=device-width,initial-scale=1"><body></body></html>'}));
+  await page.route('**/owner-v50-fixture',route=>route.fulfill({contentType:'text/html; charset=utf-8',body:'<!doctype html><html dir="rtl"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><body></body></html>'}));
   await page.goto('/owner-v50-fixture');
   await page.addStyleTag({url:'/bella-workspace-v40.css'});
   await page.evaluate(()=>{
