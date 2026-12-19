@@ -250,7 +250,10 @@ function react50(state,text,now,enabled=true){
   const profile=document.createElement("details");
   profile.id="bellaPersonal50";
   profile.innerHTML=`<summary>شخصية بيلا ومناسباتي</summary>
-  <p data-member></p>
+  <p data-member role="status">جاري التحقق من الباقة…</p>
+  <p>Plus تضيف اختيار طبع بيلا بالسوالف. التفعيل يدوي من المالك، بدون تجديد تلقائي.</p>
+  <label>طبع بيلا · Plus<select data-tone disabled><option value="">تلقائي</option><option value="soft">هادية وتسمعني</option><option value="fun">مرحة وتحب الطقطقة</option><option value="direct">صريحة ومباشرة</option></select></label>
+  <p>اختيارك ينحفظ على هالجهاز ويشتغل بسياق الرد المعتاد.</p>
   <label><input type="checkbox" data-temper checked> تسمح لبيلا تزعل وتوقف السوالف ٥ دقايق بعد ٣ إهانات متتالية بدون مزح</label>
   <label><input type="checkbox" data-adapt> تذكّري أسلوبي واهتماماتي على هالجهاز</label>
   <p>مع تذكّر الأسلوب تقدر تقول «تذكري نكتتنا سالفة القهوة» أو «تذكري إني أحب البحر». تنحفظ آخر ٦ على هالجهاز وتدخل بسياق الرد المعتاد.</p>
@@ -267,11 +270,26 @@ function react50(state,text,now,enabled=true){
   const badge=document.createElement("div");badge.id="bellaPause50";badge.hidden=true;bar.before(badge);
   let remoteTemper=true, local={}, identity="";
   const day=()=>new Date(Date.now()+10800000).toISOString().slice(0,10);
+  const tones=new Map([["soft","أسلوب مفضل: هادية، اسمعيني قبل ما تنصحيني"],["fun","أسلوب مفضل: مرحة ونغزات خفيفة إذا الجو يسمح"],["direct","أسلوب مفضل: صريحة ومباشرة من غير مجاملة"]]);
+  let membership=null,requestNo=0;
+  function plusActive(member,today){
+    return member?.plan==="Plus" && typeof member.expires==="string" && /^\d{4}-\d\d-\d\d$/.test(member.expires) && member.expires>=today;
+  }
+  function showPlan(s){
+    const active=plusActive(membership,day());
+    field("member").textContent=active?"Plus · سارية لغاية "+membership.expires+" بتوقيت الكويت":membership===null?"جاري التحقق من الباقة…":membership===false?"تعذّر التحقق من الباقة":"الباقة المجانية";
+    field("tone").disabled=!active;
+    field("tone").value=active&&tones.has(s.tone)?s.tone:"";
+  }
+  field("tone").onchange=()=>{
+    const s=state();if(!s||!plusActive(membership,day()))return;
+    s.tone=field("tone").value;save50();
+  };
   function state(){
     const scope=window.BellaContext?.personalScope?.();
     if(!scope)return null;
     if(identity!==scope){
-      identity=scope;local={};
+      identity=scope;local={};membership=null;requestNo++;
       try{local=JSON.parse(localStorage.getItem("bella50:"+scope)||"{}")||{};}catch{}
       if(!Array.isArray(local.events))local.events=[];
       if(!Array.isArray(local.notes))local.notes=[];
@@ -287,6 +305,7 @@ function react50(state,text,now,enabled=true){
   }
   function show50(){
     const s=state();if(!s)return;
+    showPlan(s);
     field("temper").checked=s.temper!==false && remoteTemper;
     field("temper").disabled=!remoteTemper;
     field("adapt").checked=!!s.adapt;
@@ -321,9 +340,9 @@ function react50(state,text,now,enabled=true){
     const s=state(),note=field("note").value.trim();if(!s||!note)return;
     s.notes=[...new Set([note,...s.notes])].slice(0,6);field("note").value="";save50();show50();
   };
-  function forget(){const s=state();if(!s)return;s.events=[];s.notes=[];s.topics={};s.adapt=s.follow=s.alerts=false;s.shared=[];delete s.lastFollow;delete s.detail;save50();show50();}
+  function forget(){const s=state();if(!s)return;s.events=[];s.notes=[];s.topics={};s.adapt=s.follow=s.alerts=false;s.shared=[];delete s.tone;delete s.lastFollow;delete s.detail;save50();show50();}
   field("forget").onclick=forget;
-  profile.ontoggle=()=>{if(profile.open)show50();};
+  profile.ontoggle=()=>{if(profile.open){show50();pulse();}};
   bar.children[0].addEventListener("click",show50);
   window.addEventListener("storage",e=>{if(e.key==="bella50:"+identity){identity="";tick();show50();}});
 
@@ -399,7 +418,7 @@ function react50(state,text,now,enabled=true){
     const s=state();if(!s)return [];
     const today=day(), tomorrow=new Date(Date.now()+10800000+86400000).toISOString().slice(0,10);
     const yesterday=new Date(Date.now()+10800000-86400000).toISOString().slice(0,10);
-    return [...(s.adapt?s.shared.map(x=>"ذوق أو ذكرى مشتركة: "+x):[]),...s.notes.map(x=>"تصحيح مستخدم: "+x),...s.events.filter(x=>[yesterday,today,tomorrow].includes(x.date)).map(x=>
+    return [...(plusActive(membership,today)&&tones.has(s.tone)?[tones.get(s.tone)]:[]),...(s.adapt?s.shared.map(x=>"ذوق أو ذكرى مشتركة: "+x):[]),...s.notes.map(x=>"تصحيح مستخدم: "+x),...s.events.filter(x=>[yesterday,today,tomorrow].includes(x.date)).map(x=>
       "مناسبة "+(x.date===today?"اليوم":x.date===tomorrow?"غداً":"أمس")+" "+x.name),
       ...(s.adapt?interests(s).map(x=>"موضوع متكرر: "+x):[])];
   }
@@ -408,14 +427,17 @@ function react50(state,text,now,enabled=true){
   async function pulse(){
     if(document.hidden||!state())return;
     tick();
+    const current=state(),serial=++requestNo;
     try{
       const token=JSON.parse(localStorage.getItem("bella_account_session_v1")||"null")?.access_token;
       const res=await fetch("https://buxicnxkhaalwzjmbkgv.supabase.co/rest/v1/rpc/bella_pulse_v50",{method:"POST",headers:{apikey:"sb_publishable_vXo33zqOIgPh-oMP6fhtvg_FbLFM7tW","Content-Type":"application/json",...(token?{Authorization:"Bearer "+token}:{})},body:"{}"});
-      if(!res.ok)return;
-      const data=await res.json();remoteTemper=data.temper!==false;
-      field("member").textContent=data.member?"باقتك "+data.member.plan+" لغاية "+data.member.expires:"الباقة المجانية";
+      if(!res.ok)throw Error("membership");
+      const data=await res.json();
+      if(current!==state()||serial!==requestNo)return;
+      membership=data.member||{};
+      remoteTemper=data.temper!==false;
       tick();if(profile.open)show50();
-    }catch{}
+    }catch{if(current===state()&&serial===requestNo){membership=false;showPlan(current);}}
   }
   window.addEventListener("load",pulse);document.addEventListener("visibilitychange",pulse);setInterval(pulse,50000);
   window.BellaWorkspace40 = {prepare(body){

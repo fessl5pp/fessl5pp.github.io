@@ -288,29 +288,29 @@
     <p>الصفر يعطّل الحد. يوقف النظام الطلب الجديد إذا تجاوز تقديره أحد الحدين. الحساب بتوقيت الكويت.</p>
     <label><input type="checkbox" data-temper> السماح بميزة الزعل والتايم أوت</label>
     <button data-budget>حفظ الإعدادات</button></details>
-    <details><summary>جرّب أسعار الباقات</summary>
-    <p>أسعار افتراضية للمقارنة فقط. أدخل الاستخدام الشهري لكل مشترك وتكلفة ألف طلب في قسم الميزانية. التقدير قبل التكاليف الثابتة وعمولة الدفع.</p>
-    <label>طلبات المشترك بالشهر<input type="number" min="0" step="1" value="300" data-units></label>
+    <details><summary>حاسبة Plus</summary>
+    <p>سعر افتراضي للحساب فقط، ما يغيّر سعر البيع. أدخل الاستخدام الشهري لكل مشترك وتكلفة ألف طلب في قسم الميزانية. التقدير قبل التكاليف الثابتة وعمولة الدفع.</p>
+    <label>سعر Plus الافتراضي بالدينار<input type="number" data-price min="0.001" step="0.001" value="2.990"></label><label>طلبات المشترك بالشهر<input type="number" min="0" step="1" value="300" data-units></label>
     <p data-scenario></p></details>
     <details><summary>تسجيل الحسابات يدويًا</summary>
     <p>سجّل المبالغ المحصّلة والمصاريف الفعلية فقط. صافي الشهر يعتمد على إدخالاتك. ما يتم خصم أي مبلغ من المستخدم.</p>
     <select data-kind aria-label="نوع القيد"><option value="income">إيراد محصّل</option><option value="expense">مصروف فعلي</option><option value="refund">رد مبلغ</option></select>
     <label>المبلغ بالدينار<input type="number" inputmode="decimal" min=".001" step=".001" data-amount></label>
     <button data-entry>تسجيل المبلغ</button><div data-recent></div></details>
-    <details><summary>الاشتراكات</summary><p data-plans></p><p>من قائمة الحسابات اختر إدارة الباقة. التفعيل يدوي حتى نهاية التاريخ المحدد، بدون تجديد أو تحصيل آلي.</p></details>
+    <details><summary>الاشتراكات</summary><p data-plans></p><p>Plus هي الباقة المدفوعة الوحيدة. من قائمة الحسابات اختر إدارة الباقة. التفعيل يدوي حتى نهاية التاريخ المحدد، بدون تجديد أو تحصيل آلي.</p></details>
     <details><summary>الأكثر استخدامًا والأعطال</summary><p data-features></p><p data-errors></p></details>
     <p role="status" data-status></p>`;
     const get=name=>panel.querySelector("[data-"+name+"]");
     const money=n=>Number(n||0).toFixed(3)+" د.ك";
     function scenario(){
       const units=Number(get("units").value),rate=Number(get("rate").value);
-      if(!get("units").value||!get("units").checkValidity()||!(rate>0)){
+      if(!get("price").value||!get("price").checkValidity()||!get("units").value||!get("units").checkValidity()||!(rate>0)){
         get("scenario").textContent="أدخل عدد الطلبات وتكلفة الألف لعرض التقدير";return;
       }
-      get("scenario").textContent=[["Plus",1.990],["Pro",3.990],["Ultimate",6.990]].map(([plan,price])=>
+      get("scenario").textContent=[["Plus",Number(get("price").value)]].map(([plan,price])=>
        plan+" · "+money(price)+" · المتبقي "+money(price-rate*units/1000)+" · حد التعادل "+Math.floor(price*1000/rate)+" طلب").join("\n");
     }
-    get("rate").oninput=get("units").oninput=scenario;
+    get("price").oninput=get("rate").oninput=get("units").oninput=scenario;
     const kinds={income:"إيراد",expense:"مصروف",refund:"مسترد"};
     let loaded=false,busy=false,pending=null;
     function render(data,reset){
@@ -370,11 +370,15 @@
   }
   function membership50(row){
     const el=document.createElement("details");el.className="bo50";
-    el.innerHTML=`<summary>إدارة الباقة</summary><select aria-label="باقة المستخدم"><option>Plus</option><option>Pro</option><option>Ultimate</option><option>Free</option></select><label>صالحة لغاية<input type="date"></label><button>تطبيق يدوي</button><p role="status"></p>`;
+    el.innerHTML=`<summary>إدارة الباقة</summary><select aria-label="باقة المستخدم"><option>Plus</option><option value="Free">الرجوع للمجاني</option></select><label>صالحة لغاية<input type="date"></label><button>تطبيق يدوي</button><p role="status"></p>`;
     const save=el.querySelector("button"),status=el.querySelector("p");
+    const picker=el.querySelector("select"),date=el.querySelector("input");
+    date.min=new Date(Date.now()+10800000).toISOString().slice(0,10);
+    picker.onchange=()=>{date.disabled=picker.value==="Free";};
     save.onclick=async()=>{
       const plan=el.querySelector("select").value,expires=el.querySelector("input").value;
-      if(plan!=="Free"&&!expires){status.textContent="حدّد تاريخ الانتهاء";return;}
+      if(!["Plus","Free"].includes(plan))return;
+      if(plan==="Plus"&&(!expires||!date.checkValidity())){status.textContent="حدّد تاريخ الانتهاء";return;}
       if(!confirm("تغيير باقة "+row.display_name+" إلى "+plan+" بدون تحصيل؟"))return;
       save.disabled=true;
       try{await rpc("bella_owner_business_v50",{p_action:"member",p_data:{uid:row.user_id,plan,expires}});status.textContent="تم تطبيق "+plan;}

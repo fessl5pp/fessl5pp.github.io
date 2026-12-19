@@ -89,3 +89,12 @@ assert.ok(recognizer.aborted);
 assert.equal(env.window.BellaVoice.calling,false);
 assert.equal(env.window.BellaVoice.enabled,false);
 console.log('V60 social, event, voice and interruption tests passed');
+
+const plus=vm.runInNewContext(src.slice(src.indexOf("function plusActive"),src.indexOf("  function showPlan"))+";plusActive");
+for(const plan of ["Pro","Ultimate","Free","VIP",null])assert.equal(plus({plan,expires:"2030-01-01"},"2026-12-19"),false);
+assert.equal(plus({plan:"Plus",expires:"2026-12-19"},"2026-12-19"),true);
+assert.equal(plus({plan:"Plus",expires:"2026-12-19"},"2026-12-20"),false);
+const ownerCode=fs.readFileSync("bella-owner-center.js","utf8");
+assert.match(ownerCode,/data-price/);
+assert.doesNotMatch(ownerCode,/<option>(Pro|Ultimate|VIP)<\/option>/);
+console.log("Plus-only membership and expiration checks passed");
