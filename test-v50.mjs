@@ -98,3 +98,32 @@ const ownerCode=fs.readFileSync("bella-owner-center.js","utf8");
 assert.match(ownerCode,/data-price/);
 assert.doesNotMatch(ownerCode,/<option>(Pro|Ultimate|VIP)<\/option>/);
 console.log("Plus-only membership and expiration checks passed");
+
+const {attachment71,voiceConfig71,live71}=await import('./lib/bella-v71.js');
+const encode71=(mime,value)=>"data:"+mime+";base64,"+Buffer.from(value).toString("base64");
+assert.equal(attachment71(encode71("application/pdf","%PDF-1.7")).type,"input_file");
+assert.equal(attachment71(encode71("image/jpeg",[255,216,255,215])).type,"input_image");
+assert.match(attachment71(encode71("text/plain","الكويت")).text,/الكويت/);
+for(const bad of [null,"https://example.com",encode71("image/jpeg","not image"),encode71("text/plain","x".repeat(48001)),encode71("image/svg+xml","x")])assert.equal(attachment71(bad),null);
+const cfg71=voiceConfig71({humor:1,warmth:2},"unknown");
+assert.equal(cfg71.audio.input.turn_detection.interrupt_response,true);
+assert.equal(cfg71.audio.output.voice,"marin");
+const orig71=globalThis.fetch;
+try{
+ const response={status(code){this.code=code;return this;},json(data){this.data=data;},setHeader(){}};
+ let enabled=false,calls=0;
+ globalThis.fetch=async(url,init)=>{
+   if(url.includes("bella_options_v71"))return {ok:true,json:async()=>({permitted:enabled,humor:1,warmth:1})};
+   calls++;assert.equal(init.body.get("sdp"),"offer");return {ok:true,text:async()=>"answer"};
+ };
+ const request={headers:{},body:{sdp:"offer"}};
+ await live71(request,response,"mock");assert.equal(response.code,403);assert.equal(calls,0);
+ enabled=true;await live71(request,response,"mock");assert.equal(response.data.sdp,"answer");assert.equal(calls,1);
+}finally{globalThis.fetch=orig71;}
+const pick=vm.runInNewContext(src.slice(src.indexOf("  function pickFacts71"),src.indexOf("  function context50"))+";pickFacts71",{norm:x=>x});
+const facts=[{kind:"شخص",name:"عيسى",desc:"رفيجي بالجامعة"},{kind:"هدف",name:"معدلي",desc:"امتياز"}];
+assert.equal(pick(facts,"تذكرين عيسى؟").length,1);
+assert.equal(pick(facts,"السلام عليكم").length,0);
+assert.match(voice("الثاني"),/مرجع الكلمة/);
+assert.match(voice("قلت لج أبي الأحمر"),/الجواب المرفوض/);
+console.log("V71 context, relevance, media and simulated realtime permissions passed");

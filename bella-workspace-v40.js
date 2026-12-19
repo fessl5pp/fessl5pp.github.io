@@ -5,7 +5,7 @@
   const bar = document.createElement("div");
   bar.id = "bw40";
   bar.dir = "rtl";
-  bar.innerHTML = '<button type="button" aria-haspopup="dialog">أسلوب الرد</button><button type="button">بحث واقتباس</button><button type="button">بطاقات المراجعة</button>';
+  bar.innerHTML = '<button type="button" aria-haspopup="dialog">أسلوب الرد</button><button type="button">بحث وتقييم</button><button type="button">بطاقات المراجعة</button>';
   input.closest(".input-area").before(bar);
   const dialog = document.createElement("dialog");
   dialog.id = "bw40panel";
@@ -62,6 +62,17 @@
       p.textContent=(hit.classList.contains("user")?"أنت · ":"بيلا · ")+content.slice(0,180);
       row.append(p); results.append(row);
       button(row,stars.has(hit)?"★ شيل من المفضلة":"☆ فضّل",()=>{if(stars.has(hit))stars.delete(hit);else stars.add(hit);find();});
+      if(hit.classList.contains("bot")){
+        for(const style of ["اختصري","فصّلي بمثال","خففي المزح","خلي الأسلوب عفوي"]){
+          button(row,style,()=>{
+            const s=state();if(!s)return;
+            if(!s.adapt&&!confirm("تفعيل تذكّر الأسلوب على هالجهاز وحفظ هالتقييم للمحادثات الجاية؟"))return;
+            s.adapt=true;s.feedback=style;
+            if(style==="اختصري"||style==="فصّلي بمثال")s.detail=style==="اختصري"?"short":"deep";
+            save50();q("[data-results]").previousElementSibling.textContent="حفظت تقييمك · "+style;
+          });
+        }
+      }else button(row,"تعديل وإعادة إرسال",()=>{input.value=content.slice(0,4000);dialog.close();input.focus();});
       button(row,"انتقل",()=>{dialog.close();hit.scrollIntoView({block:"center"});hit.animate([{outline:"2px solid #67e8f9"},{outline:"2px solid transparent"}],1200);});
       button(row,"اقتبس",()=>{
         const next="«"+content+"» "+input.value;
@@ -74,7 +85,7 @@
   search.oninput=()=>{limit=40;find();};
   dialog.onclose=()=>{search.value="";results.replaceChildren();};
   [...bar.children].forEach((b,i)=>b.onclick=()=>{
-    q("strong").textContent=["أسلوب الرد", "بحث واقتباس","بطاقات المراجعة"][i];
+    q("strong").textContent=["أسلوب الرد", "بحث وتقييم","بطاقات المراجعة"][i];
     dialog.querySelectorAll("section").forEach((s,j)=>s.hidden=i!==j);
     dialog.showModal();
     if(i===1){find();search.focus();}
@@ -262,6 +273,14 @@ function react50(state,text,now,enabled=true){
   <p>تقدر تطفي الزعل بأي وقت. التفضيلات والمناسبات محلية لهالحساب أو لزائر المتصفح. بيانات الزائر مشتركة على الجهاز.</p>
   <label>مناسبة تبيني أتذكرها<input data-event maxlength="65" placeholder="مثال اختبار الدوائر"></label>
   <input data-date type="date" aria-label="تاريخ المناسبة"><button data-add>حفظ المناسبة</button>
+  <details><summary>الأشخاص والأهداف والذكريات</summary>
+  <p>احفظ بس اللي تبي بيلا تستخدمه بالسياق المعتاد. هالذكريات محلية للحساب على جهازك. تقدر تعدلها أو تحذفها، وخلّ التاريخ فاضي إذا تبيها دائمة.</p>
+  <select data-kind71 aria-label="نوع الذكرى"><option>شخص</option><option>مشروع</option><option>هدف</option><option>تفضيل</option></select>
+  <input data-name71 maxlength="34" placeholder="الاسم أو العنوان">
+  <input data-desc71 maxlength="96" placeholder="مثال · عيسى رفيجي بالجامعة">
+  <label>آخر يوم للذكرى<input type="date" data-until71></label>
+  <button data-save71>حفظ أو تحديث بالاسم</button>
+  <p data-info71 role="status"></p></details>
   <label>تصحيح تبيني أتذكره<input data-note maxlength="100" placeholder="مثلاً ناديني فيصل"></label>
   <button data-remember>حفظ التصحيح</button><div data-list></div>
   <button data-forget>نسيان التخصيص المحلي والمناسبات</button><p role="status" data-notice></p>`;
@@ -296,6 +315,7 @@ function react50(state,text,now,enabled=true){
       if(!Array.isArray(local.shared))local.shared=[];
       local.topics=local.topics||{};
     }
+    local.facts=(Array.isArray(local.facts)?local.facts:[]).filter(x=>x&&typeof x.name==="string"&&typeof x.desc==="string"&&(!x.until||x.until>=day())).slice(0,24);
     return local;
   }
   function save50(){
@@ -303,6 +323,16 @@ function react50(state,text,now,enabled=true){
     try{localStorage.setItem("bella50:"+identity,JSON.stringify(local));}
     catch{field("notice").textContent="الحفظ المحلي غير متاح، التغييرات لهالصفحة فقط.";}
   }
+  field("save71").onclick=()=>{
+    const s=state();if(!s)return;
+    const kind=field("kind71").value,name=field("name71").value.trim(),desc=field("desc71").value.trim(),until=field("until71").value;
+    if(!name||!desc||(until&&until<day())){field("info71").textContent="أكمل البيانات وراجع التاريخ";return;}
+    const rest=s.facts.filter(x=>x.kind!==kind||norm(x.name)!==norm(name));
+    if(rest.length>=24){field("info71").textContent="الحد ٢٤ ذكرى. احذف وحدة قبل الإضافة.";return;}
+    s.facts=[{kind,name,desc,until},...rest];save50();
+    for(const k of ["name71","desc71","until71"])field(k).value="";
+    field("info71").textContent="انحفظت الذكرى";show50();
+  };
   function show50(){
     const s=state();if(!s)return;
     showPlan(s);
@@ -313,6 +343,24 @@ function react50(state,text,now,enabled=true){
     field("alerts").disabled=!s.follow;
     field("alerts").checked=!!s.alerts;
     const list=field("list");list.replaceChildren();
+    for(const fact of s.facts){
+      const row=document.createElement("article");list.append(row);
+      write(row,fact.kind+" · "+fact.name+" — "+fact.desc+(fact.until?" · لغاية "+fact.until:""));
+      button(row,"تعديل",()=>{
+        if(state()!==s)return;
+        const desc=prompt("تعديل "+fact.name,fact.desc)?.trim();
+        if(!desc||desc.length>96)return;
+        const until=prompt("آخر يوم YYYY-MM-DD أو اتركه فاضي",fact.until||"");
+        if(until===null)return;
+        if(until&&(!/^\d{4}-\d\d-\d\d$/.test(until)||until<day()||!Number.isFinite(Date.parse(until))||new Date(until).toISOString().slice(0,10)!==until)){field("notice").textContent="تاريخ غير صالح";return;}
+        Object.assign(fact,{desc,until});save50();show50();
+      });
+      button(row,"حذف",()=>{if(state()!==s)return;s.facts=s.facts.filter(x=>x!==fact);save50();show50();});
+    }
+    if(s.feedback){
+      write(list,"أسلوب تعلمته من تقييمك · "+s.feedback);
+      button(list,"نسيان التقييم",()=>{delete s.feedback;save50();show50();});
+    }
     for(const kind of ["events","notes","shared"]){
       s[kind].forEach((item,i)=>{
         const row=document.createElement("article");list.append(row);
@@ -329,7 +377,7 @@ function react50(state,text,now,enabled=true){
     if(!badge.hidden)badge.textContent="بيلا تروق · "+Math.floor(left/60)+":"+String(left%60).padStart(2,"0")+" · للطوارئ اكتب «طارئ» مع طلبك";
   }
   field("temper").onchange=()=>{const s=state();if(!s)return;s.temper=field("temper").checked;s.until=s.hits=s.jokedAt=0;save50();tick();};
-  field("adapt").onchange=()=>{const s=state();if(!s)return;s.adapt=field("adapt").checked;if(!s.adapt){s.topics={};s.shared=[];s.events=s.events.filter(e=>!e.auto);delete s.detail;}save50();show50();};
+  field("adapt").onchange=()=>{const s=state();if(!s)return;s.adapt=field("adapt").checked;if(!s.adapt){s.topics={};s.shared=[];delete s.feedback;s.events=s.events.filter(e=>!e.auto);delete s.detail;}save50();show50();};
   field("add").onclick=()=>{
     const s=state(),name=field("event").value.trim(),date=field("date").value;
     if(!s||!date||!name||s.events.length>=12){field("notice").textContent="اكتب الاسم والتاريخ. الحد ١٢ مناسبة.";return;}
@@ -340,7 +388,7 @@ function react50(state,text,now,enabled=true){
     const s=state(),note=field("note").value.trim();if(!s||!note)return;
     s.notes=[...new Set([note,...s.notes])].slice(0,6);field("note").value="";save50();show50();
   };
-  function forget(){const s=state();if(!s)return;s.events=[];s.notes=[];s.topics={};s.adapt=s.follow=s.alerts=false;s.shared=[];delete s.tone;delete s.lastFollow;delete s.detail;save50();show50();}
+  function forget(){const s=state();if(!s)return;s.events=[];s.notes=[];s.topics={};s.adapt=s.follow=s.alerts=false;s.shared=[];s.facts=[];delete s.feedback;delete s.tone;delete s.lastFollow;delete s.detail;save50();show50();}
   field("forget").onclick=forget;
   profile.ontoggle=()=>{if(profile.open){show50();pulse();}};
   bar.children[0].addEventListener("click",show50);
@@ -414,11 +462,16 @@ function react50(state,text,now,enabled=true){
     }
     save50();tick();return result;
   }
-  function context50(){
+  function pickFacts71(facts,message){
+    const words=norm(message).toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(x=>x.length>=3);
+    return facts.map(x=>({x,score:(norm(message).toLowerCase().includes(norm(x.name).toLowerCase())?20:0)+words.filter(w=>norm(x.desc+" "+x.kind+" "+x.name).toLowerCase().includes(w)).length}))
+      .filter(a=>a.score>0).sort((a,b)=>b.score-a.score).slice(0,4).map(({x})=>x.kind+" · "+x.name+" — "+x.desc);
+  }
+  function context50(message=""){
     const s=state();if(!s)return [];
     const today=day(), tomorrow=new Date(Date.now()+10800000+86400000).toISOString().slice(0,10);
     const yesterday=new Date(Date.now()+10800000-86400000).toISOString().slice(0,10);
-    return [...(plusActive(membership,today)&&tones.has(s.tone)?[tones.get(s.tone)]:[]),...(s.adapt?s.shared.map(x=>"ذوق أو ذكرى مشتركة: "+x):[]),...s.notes.map(x=>"تصحيح مستخدم: "+x),...s.events.filter(x=>[yesterday,today,tomorrow].includes(x.date)).map(x=>
+    return [...pickFacts71(s.facts,message),...(s.adapt&&s.feedback?["تفضيل من تقييم سابق: "+s.feedback]:[]),...(plusActive(membership,today)&&tones.has(s.tone)?[tones.get(s.tone)]:[]),...(s.adapt?s.shared.map(x=>"ذوق أو ذكرى مشتركة: "+x):[]),...s.notes.map(x=>"تصحيح مستخدم: "+x),...s.events.filter(x=>[yesterday,today,tomorrow].includes(x.date)).map(x=>
       "مناسبة "+(x.date===today?"اليوم":x.date===tomorrow?"غداً":"أمس")+" "+x.name),
       ...(s.adapt?interests(s).map(x=>"موضوع متكرر: "+x):[])];
   }
@@ -447,7 +500,7 @@ function react50(state,text,now,enabled=true){
       body={...body,relationshipVector:{...vector,stage}};
     }
     if(workspace.scope==="auto"){
-      const personal=context50();
+      const personal=context50(body.message);
       if(personal.length)body={...body,personal50:personal};
       if(workspace.length==="auto"&&state()?.adapt&&state().detail)workspace.length=state().detail;
     }

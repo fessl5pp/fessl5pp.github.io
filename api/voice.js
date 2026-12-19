@@ -1,3 +1,4 @@
+import {live71} from "../lib/bella-v71.js";
 import { claimBellaAi } from "../lib/bella-control.js";
 import { checkBellaAccountAccess, rejectSuspendedAccount } from "../lib/bella-account-access.js";
 
@@ -63,8 +64,11 @@ export default async function handler(req, res) {
   const accountAccess = req.__bellaAccountVerified || await checkBellaAccountAccess(req);
   if (rejectSuspendedAccount(res, accountAccess)) return;
 
+  const live=req.body?.live===true;
+  if(live && !accountAccess.signedIn)return res.status(401).json({error:"سجل دخولك أول"});
+  if(live && (typeof req.body.sdp!=="string" || req.body.sdp.length>11000 || !req.body.sdp.startsWith("v=0") || !req.body.sdp.includes("m=audio") || req.body.sdp.includes("m=video")))return res.status(400).json({error:"Invalid voice offer"});
   const text = cleanText(req.body?.text);
-  if (!text) return res.status(400).json({ error: "Voice text required" });
+  if (!live && !text) return res.status(400).json({ error: "Voice text required" });
 
   const apiKey = process.env.OPENAI_API_KEY;
   if (!apiKey) return res.status(503).json({ error: "Voice service unavailable" });
@@ -77,6 +81,7 @@ export default async function handler(req, res) {
     return res.status(429).json({ error: "Daily AI limit reached" });
   }
 
+  if(live)return live71(req,res,apiKey);
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), OPENAI_TIMEOUT_MS);
 

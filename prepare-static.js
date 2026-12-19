@@ -35,6 +35,7 @@ const exactFiles = new Set([
   'favicon.svg',
   'bella-workspace-v40.css',
   'bella-workspace-v40.js',
+  'bella-live-v71.js',
   ...moduleFiles
 ]);
 

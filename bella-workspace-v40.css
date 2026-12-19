@@ -51,3 +51,17 @@
 #chatAvatar[data-speaking]{outline:2px solid #8aecd5;outline-offset:2px}
 @media(prefers-reduced-motion:no-preference){#chatAvatar[data-speaking]{animation:bellaTalk60 .78s ease-in-out infinite alternate}}
 @keyframes bellaTalk60{to{outline-offset:5px;outline-color:#8aecd54d}}
+#tools71,#line71{display:flex;align-items:center;gap:6px;flex:none;padding:4px 10px;direction:rtl;font:14px/1.4 system-ui}
+#tools71 button,#line71 button,#live71 button,#live71 select{border:1px solid #898ba65c;border-radius:14px;padding:8px;color:#f2f4ff;background:#26283b;font:inherit;cursor:pointer}
+#tools71 button{flex:1;min-height:40px;white-space:nowrap}
+#tools71 [data-live71],#live71 [value=start]{background:#a9f4de;color:#123733;font-weight:650}
+#line71[hidden]{display:none}
+#line71{background:#202237;color:#dcefff;justify-content:space-between}
+#line71 span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#live71{width:min(92vw,390px);margin:auto;box-sizing:border-box;border:1px solid #525574;background:#17192b;color:white;font:16px/1.7 system-ui;border-radius:24px;padding:22px}
+#live71 strong{font-size:21px;color:#abf9e3}
+#live71::backdrop{background:#070717ac}
+#live71 select{padding-inline:24px}
+#bw40panel summary,.bo50 summary{cursor:pointer;padding:8px;color:#bceee6}
+@media(max-width:380px){#tools71{font-size:12px;padding-inline:4px;gap:4px}}
+@media(max-height:540px){#tools71,#bw40{padding-block:0}#tools71 button{min-height:32px;padding:5px}.chat-win .mode-panel{display:none}}

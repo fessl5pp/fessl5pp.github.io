@@ -246,13 +246,14 @@
     persist();
   }
 
-  window.getAIReply = async function vNextAIReply(text) {
+  window.getAIReply = async function vNextAIReply(text,attachment) {
     const now = new Date();
     const response = await fetch("/api/chat", {
       method: "POST",
       headers: { "Content-Type": "application/json", Accept: "application/json" },
       body: JSON.stringify({
         message: text,
+        ...(attachment?{attachment}:{}),
         mode: typeof s !== "undefined" ? s.mode : "chill",
         userName: v.name || (typeof s !== "undefined" ? s.userName : ""),
         history: recentHistory(text),
@@ -305,7 +306,7 @@
   }
 
   window.send = async function vNextSend() {
-    if (sending) return false;
+    if (sending || window.BellaFiles71?.busy) return false;
     const input = document.getElementById("inp");
     const text = (input?.value || "").trim();
     if (!text) return false;
@@ -340,7 +341,8 @@
       showTyping();
       typingVisible = true;
 
-      let reply = repeatedReply(text);
+      const attachment=window.BellaFiles71?.take();
+      let reply = attachment?await getAIReply(text,attachment):repeatedReply(text);
       if (!reply && hasAny(text, ["شنو تتذكرين عني", "شنو حافظه عني", "ذاكرتج", "ذاكرتك"])) {
         hideTyping();
         typingVisible = false;

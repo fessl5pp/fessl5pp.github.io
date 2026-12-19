@@ -60,7 +60,7 @@ function exposeMetacognitionDiagnostics(req, res, plan, telemetryState, goalThre
     const successfulReply = res.statusCode >= 200 && res.statusCode < 300 && payload && typeof payload.reply === "string";
     let review = { reply: successfulReply ? payload.reply : "", applied: false, reason: plan.critic?.enabled ? "not-run" : "not-selected", tier: plan.critic?.tier || "none" };
 
-    if (successfulReply && plan.critic?.enabled && payload.liveWeb !== true) {
+    if (!req.file71 && successfulReply && plan.critic?.enabled && payload.liveWeb !== true) {
       const criticStartedAt = Date.now();
       review = await reviewBellaAnswerV27({
         apiKey: process.env.OPENAI_API_KEY,
@@ -122,7 +122,7 @@ export default async function handler(req, res) {
   if (rejectSuspendedAccount(res, access)) return;
   req.__bellaAccountVerified = access;
 
-  if (req.body?.workspace && rejectInvalidRequest(req, res)) return;
+  if ((req.body?.workspace || req.body?.attachment!==undefined) && rejectInvalidRequest(req, res)) return;
   req.body = scopeWorkspace(req.body);
   const history = Array.isArray(req.body?.history) ? req.body.history : [];
 
