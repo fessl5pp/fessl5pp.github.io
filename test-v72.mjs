@@ -64,3 +64,34 @@ mode="partial";await chat({message:"بيلا"},502);
 mode="quota";const count=requests.length;await chat({message:"بيلا"},503);assert.equal(requests.length,count+1);
 mode="ok";assert.match((await chat({message:"هلا",stream:true})).stream,/هلا/);
 console.log("V72 full chat path with simulated services, command recognition, local memory and silent games passed");
+
+const delta='data: {"type":"response.output_text.delta","delta":"هلا"}\n\n';
+let timeoutFn, timeoutCleared=false;
+const browser={
+  addEventListener(){}, BellaSpeed:{supportsStreaming:()=>true},
+  async fetch(_,opts){
+    const stream=new ReadableStream({start(controller){
+      controller.enqueue(new TextEncoder().encode(delta));
+      opts.signal.addEventListener("abort",()=>controller.error(new Error("timeout")));
+    }});
+    return new Response(stream,{headers:{"Content-Type":"text/event-stream"}});
+  }
+};
+vm.runInNewContext(read("bella-runtime.js"),{window:browser,Response,Headers,TextDecoder,AbortController,
+  setTimeout(fn){timeoutFn=fn;return 1},clearTimeout(){timeoutCleared=true},navigator:{onLine:true},console:{error(){},warn(){}}});
+const runtime=browser.BellaRuntime;
+const full=await runtime.consumeChatStream(new Response(delta+'data: {"type":"response.completed"}\n\n'));
+assert.equal((await full.json()).reply,"هلا");
+assert.equal((await runtime.consumeChatStream(new Response(delta))).status,503);
+assert.equal((await browser.fetch("/api/chat",{body:"{"})).status,503);
+const pending=browser.fetch("/api/chat",{body:'{"message":"هلا"}'});
+await new Promise(resolve=>setImmediate(resolve));
+assert.equal(timeoutCleared,false);
+timeoutFn();
+assert.equal((await pending).status,503);
+assert.equal(timeoutCleared,true);
+const turns=[["user","قبل المسح"],["bot","هلا"],["user","انسي كل شي"],["user","بعد المسح"],["bot","الرد انقطع بالنص"],["user","الحين"]];
+const historyEnv={document:{querySelectorAll:()=>turns.map(([role,text])=>({text,classList:{contains:r=>r===role}}))},messageText:n=>n.text,norm:t=>t,window:browser};
+vm.runInNewContext(pick("bella-vnext.js","function isLocalClearCommand","function addTimestampToLast"),historyEnv);
+assert.deepEqual(Array.from(historyEnv.recentHistory("الحين"),x=>x.content),["بعد المسح"]);
+console.log("Stream cleanup and local history tests passed");

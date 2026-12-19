@@ -264,7 +264,7 @@
           <select id="bellaAddressPreference" aria-label="صيغة المخاطبة" style="max-width:42%;padding:8px;border-radius:8px"><option value="auto">تلقائي</option><option value="male">ولد</option><option value="female">بنت</option><option value="neutral">محايد</option></select>
         </div>
         <div class="bella-setting-row">
-          <div class="bella-setting-copy"><b>لهجة بيلا معاك</b><span>تلقائي حسب سوالفك أو اختار اللهجة بنفسك.</span></div>
+          <div class="bella-setting-copy"><b>لهجة بيلا معاك</b><span>خلّ بيلا تختار اللهجة حسب سوالفك، أو اخترها بنفسك.</span></div>
           <select id="bellaDialectPreference" aria-label="اللهجة" style="max-width:42%;padding:8px;border-radius:8px"><option value="auto">تلقائي</option><option value="kuwaiti">كويتية</option><option value="saudi">سعودية</option><option value="iraqi">عراقية</option><option value="emirati">إماراتية</option><option value="gulf">خليجية</option><option value="egyptian">مصرية</option><option value="levantine">شامية</option><option value="moroccan">مغربية</option><option value="standard">فصحى</option></select>
         </div>
         <div class="bella-settings-tools">
@@ -279,7 +279,7 @@
             <button id="bellaModeratorSettings" hidden>🧰 مركز الإشراف</button>
           </div>
         </div>
-        <p class="bella-settings-note">الألعاب والرادار ولقطات بيلا يظلون أنظمة شخصية مستقلة؛ سوالف الشات الطبيعية نفسها ما عاد تعتمد على قائمة جمل قديمة. حسابك وإدارة المالك محفوظين ومحمين.</p>
+        <p class="bella-settings-note">من «ذاكرتي» تقدر تراجع ذكرياتك المحلية وتعدّلها أو تحذفها. تقدر تدير الذكريات السحابية من حسابك.</p>
         <div class="vnext-actions"><button id="bellaSettingsClose" class="vnext-primary">تم</button></div>
       </div>`;
 

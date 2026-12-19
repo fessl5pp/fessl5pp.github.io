@@ -195,12 +195,17 @@
     return (c.innerText || "").trim();
   }
 
+  function isLocalClearCommand(command) { return /^(?:انسي? كل شي[ء]?|امسحي? (?:ذاكرتج|الذاكره))$/.test(command); }
+
   function recentHistory(currentText) {
     const out = [];
     for (const node of document.querySelectorAll("#box .m")) {
       const text = messageText(node);
       if (!text || text.startsWith("بيلا تكتب")) continue;
-      if (node.classList.contains("user")) out.push({ role: "user", content: text });
+      if (node.classList.contains("user")) {
+        if (isLocalClearCommand(norm(text))) { out.length = 0; continue; }
+        out.push({ role: "user", content: text });
+      } else if (window.BellaRuntime?.isErrorText?.(text) || text.includes("أرفق الملف من جديد")) continue;
       else if (node.classList.contains("bot")) out.push({ role: "assistant", content: text });
     }
     if (out.length && out[out.length - 1].role === "user" && norm(out[out.length - 1].content) === norm(currentText)) out.pop();
@@ -353,7 +358,9 @@
       const attachment=window.BellaFiles71?.take();
       let reply = attachment?await getAIReply(text,attachment):repeatedReply(text);
       const command=norm(text);
-      if(!attachment && /^(?:انسي? كل شي[ء]?|امسحي? (?:ذاكرتج|الذاكره))$/.test(command)){
+      if(!attachment && isLocalClearCommand(command)){
+        window.BellaContext?.clear?.();
+        window.BellaMemoryV3?.clearSession?.();
         v.memory=[];v.recentReplies=[];v.recentUser=[];persist();
         reply="مسحت تفضيلات المحادثة وذكريات بيلا المحلية. تقدر تدير الذكريات السحابية من حسابك.";
       }else if(!attachment && /^(?:شنو تتذكرين عني|شنو حافظه عني|ذاكرتج|ذاكرتك)$/.test(command)){

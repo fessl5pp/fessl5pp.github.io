@@ -69,8 +69,8 @@
         mode: body.mode || null
       };
     } catch (error) {
-      console.warn("Bella request enrichment skipped:", error);
-      return { init, streamRequested: false, mode: null };
+      console.warn("Bella request preparation failed:", error);
+      return { blocked: true };
     }
   }
 
@@ -81,7 +81,8 @@
       .map(line => line.slice(5).trimStart());
     if (!dataLines.length) return null;
     const raw = dataLines.join("\n").trim();
-    if (!raw || raw === "[DONE]") return null;
+    if (raw === "[DONE]") return { type: "response.completed" };
+    if (!raw) return null;
     try { return JSON.parse(raw); } catch { return null; }
   }
 
@@ -92,11 +93,12 @@
     const decoder = new TextDecoder();
     let buffer = "";
     let reply = "";
-    let sawDelta = false;
+    let sawDelta = false, completed = false;
     window.BellaSpeed?.begin?.();
 
     const handleEvent = event => {
       if (!event || typeof event !== "object") return;
+      if (event.type === "response.completed") completed = true;
       if (event.type === "response.output_text.delta" && typeof event.delta === "string") {
         reply += event.delta;
         sawDelta = true;
@@ -130,7 +132,7 @@
       if (buffer.trim()) handleEvent(parseSseBlock(buffer));
 
       reply = reply.trim();
-      if (!reply) throw new Error("Bella stream completed without text");
+      if (!completed || !reply) throw new Error("Incomplete Bella stream");
       window.BellaSpeed?.complete?.(reply);
       return jsonResponse({ reply, mode, streamed: true }, 200, { "X-Bella-Streamed": "1" });
     } catch (error) {
@@ -152,6 +154,7 @@
       return syntheticErrorResponse("تغيّر الحساب، حدّث الصفحة قبل الإرسال.");
     }
     const prepared = prepareChatRequest(input, init);
+    if (prepared.blocked) return syntheticErrorResponse("تعذّر تجهيز الرسالة. حدّث الصفحة وجرّب مرة ثانية.");
     const preparedInit = prepared.init;
     let lastError = null;
 
@@ -167,8 +170,6 @@
 
       try {
         const response = await nativeFetch(input, { ...preparedInit, signal: controller.signal });
-        clearTimeout(timer);
-        externalSignal?.removeEventListener?.("abort", abortFromOutside);
 
         if (response.status >= 500 && attempt < RETRIES) {
           await sleep(320 + attempt * 280);
@@ -181,13 +182,14 @@
         }
         return response;
       } catch (error) {
-        clearTimeout(timer);
-        externalSignal?.removeEventListener?.("abort", abortFromOutside);
         lastError = error;
         if (attempt < RETRIES && externalSignal?.aborted !== true) {
           await sleep(320 + attempt * 280);
           continue;
         }
+      } finally {
+        clearTimeout(timer);
+        externalSignal?.removeEventListener?.("abort", abortFromOutside);
       }
     }
 
@@ -202,7 +204,7 @@
   window.fetch = guardedFetch;
 
   const errorPhrases = [
-    "تعذّر الاتصال ببيلا","الرد طوّل","انقطع الرد","تعذّر تحميل الرد","خدمة الردود مشغولة","تعذّر الوصول إلى نموذج الرد",
+    "تعذّر تجهيز الرسالة","تعذّر الاتصال ببيلا","الرد طوّل","انقطع الرد","تعذّر تحميل الرد","خدمة الردود مشغولة","تعذّر الوصول إلى نموذج الرد",
     "النت أو السيرفر طول شوي",
     "النت مقطوع الحين",
     "الربط مع الذكاء الاصطناعي تعطل شوي",

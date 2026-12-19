@@ -2,6 +2,11 @@
   "use strict";
   const box = document.getElementById("box"), input = document.getElementById("inp");
   if (!box || !input || document.getElementById("bw40")) return;
+  function messageBody71(node) {
+    const copy = node.cloneNode(true);
+    copy.querySelectorAll(".vnext-time,.source-row,.bella-error-actions").forEach(el => el.remove());
+    return (copy.innerText || copy.textContent || "").trim();
+  }
   const bar = document.createElement("div");
   bar.id = "bw40";
   bar.dir = "rtl";
@@ -54,11 +59,11 @@
   function find() {
     const term = norm(search.value.trim());
     results.replaceChildren();
-    const hits = [...box.querySelectorAll(".m.user,.m.bot")].reverse().filter(x=>(who==="all"||(who==="star"?stars.has(x):x.classList.contains(who)))&&x.isConnected && x.innerText.trim() && x.innerText.trim()!=="يكتب..." && norm(x.innerText).includes(term));
+    const hits = [...box.querySelectorAll(".m.user,.m.bot")].reverse().filter(x=>{const t=messageBody71(x);return (who==="all"||(who==="star"?stars.has(x):x.classList.contains(who)))&&x.isConnected && t && !/^(?:بيلا تكتب|يكتب)[.⁝…]*$/.test(t) && norm(t).includes(term);});
     q("[data-results]").previousElementSibling.textContent = hits.length ? "النتائج " + hits.length + (hits.length>limit ? " · المعروض "+limit : "") : "ما لقيت رسائل";
     for (const hit of hits.slice(0,limit)) {
       const row = document.createElement("article"), p=document.createElement("p");
-      const content=hit.innerText.trim();
+      const content=messageBody71(hit);
       p.textContent=(hit.classList.contains("user")?"أنت · ":"بيلا · ")+content.slice(0,180);
       row.append(p); results.append(row);
       button(row,stars.has(hit)?"★ شيل من المفضلة":"☆ فضّل",()=>{if(stars.has(hit))stars.delete(hit);else stars.add(hit);find();});
@@ -186,7 +191,7 @@
   q("[data-edit]").onclick=edit;
   q("[data-example]").onclick=()=>appendRows([["وحدة المقاومة الكهربائية","أوم"],["وحدة التيار","أمبير"],["وحدة فرق الجهد","فولت"],["وحدة القدرة","واط"],["وحدة التردد","هرتز"]]);
   q("[data-import]").onclick=()=>{
-    const rows=[...box.querySelectorAll(".m.bot")].reverse().map(node=>lines(node.innerText).filter(valid)).find(x=>x.length);
+    const rows=[...box.querySelectorAll(".m.bot")].reverse().map(node=>lines(messageBody71(node)).filter(valid)).find(x=>x.length);
     appendRows(rows||[]);
   };
   q("[data-file]").onchange=async e=>{
