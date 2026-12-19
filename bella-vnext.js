@@ -16,12 +16,11 @@
     stats: { messages: 0, totalChars: 0, humor: 0, warmth: 0, radar: 0, dira: 0, gameWins: 0 },
     praiseStreak: 0,
     voiceEnabled: false,
-    sfxEnabled: true
+    sfxEnabled: false
   };
 
   let v = load();
   let sending = false;
-  let audioCtx = null;
   let typingTimer = null;
 
   const baseAddMsg = window.addMsg;
@@ -283,12 +282,11 @@
   }
 
   async function renderReply(reply, serious) {
-    const parts = !serious && !window.BellaVoice?.calling && Math.random() < 0.34 ? splitReply(reply) : [reply];
+    const parts = !serious && Math.random() < 0.34 ? splitReply(reply) : [reply];
     for (let i = 0; i < parts.length; i++) {
       if (!parts[i]) continue;
       addMsg(parts[i], "bot");
       replyFx();
-      if (v.voiceEnabled) speak(parts[i]);
       if (i < parts.length - 1) await new Promise(r => setTimeout(r, 450 + Math.random() * 420));
     }
   }
@@ -396,77 +394,8 @@
     }
   };
 
-  function ensureAudio() {
-    if (!v.sfxEnabled) return null;
-    try {
-      const Ctx = window.AudioContext || window.webkitAudioContext;
-      if (!Ctx) return null;
-      if (!audioCtx) audioCtx = new Ctx();
-      if (audioCtx.state === "suspended") audioCtx.resume().catch(() => {});
-      return audioCtx;
-    } catch { return null; }
-  }
-
-  function tone(freq, duration, volume, delay = 0) {
-    const ctx = ensureAudio();
-    if (!ctx) return;
-    try {
-      const osc = ctx.createOscillator();
-      const gain = ctx.createGain();
-      const start = ctx.currentTime + delay;
-      osc.type = "sine";
-      osc.frequency.value = freq;
-      gain.gain.setValueAtTime(0.0001, start);
-      gain.gain.exponentialRampToValueAtTime(volume, start + 0.008);
-      gain.gain.exponentialRampToValueAtTime(0.0001, start + duration);
-      osc.connect(gain); gain.connect(ctx.destination); osc.start(start); osc.stop(start + duration + 0.02);
-    } catch {}
-  }
-
-  function haptic(pattern = 10) { try { if (navigator.vibrate) navigator.vibrate(pattern); } catch {} }
-  function clickFx() { tone(430, .03, .008); }
-  function replyFx() { tone(620, .045, .012); tone(800, .05, .009, .035); haptic(9); }
-  function levelFx() { tone(520, .05, .015); tone(680, .06, .013, .06); tone(850, .075, .012, .13); haptic([12, 35, 18]); }
-
-  function speak(text) {
-    if (!v.voiceEnabled || !("speechSynthesis" in window)) return;
-    try {
-      speechSynthesis.cancel();
-      const u = new SpeechSynthesisUtterance(String(text).replace(/[😂🤣🥺😡🙂✨🌸💕]/g, ""));
-      const voices = speechSynthesis.getVoices();
-      u.voice = voices.find(x => /ar-KW/i.test(x.lang)) || voices.find(x => /^ar/i.test(x.lang)) || null;
-      u.lang = u.voice?.lang || "ar-KW";
-      u.rate = .96;
-      u.pitch = 1.04;
-      speechSynthesis.speak(u);
-    } catch {}
-  }
-
-  function toggleVoice() {
-    v.voiceEnabled = !v.voiceEnabled;
-    persist();
-    const btn = document.getElementById("bellaVoiceToggle");
-    if (btn) btn.textContent = v.voiceEnabled ? "🔊" : "🔇";
-    showToast(v.voiceEnabled ? "صوت بيلا اشتغل 🔊" : "طفيت صوت بيلا");
-  }
-
-  function startVoiceInput() {
-    const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-    if (!SR) return showToast("الإملاء الصوتي مو مدعوم بهالمتصفح للأسف.");
-    const rec = new SR();
-    rec.lang = "ar-KW";
-    rec.interimResults = false;
-    rec.maxAlternatives = 1;
-    const btn = document.getElementById("bellaMic");
-    if (btn) btn.textContent = "🟢";
-    rec.onresult = e => {
-      const input = document.getElementById("inp");
-      if (input) input.value = e.results[0][0].transcript;
-    };
-    rec.onerror = () => showToast("ما قدرت أسمع عدل، جرب مرة ثانية.");
-    rec.onend = () => { if (btn) btn.textContent = "🎙️"; };
-    rec.start();
-  }
+  function replyFx() { try { navigator.vibrate?.(9); } catch {} }
+  function levelFx() { try { navigator.vibrate?.([12,35,18]); } catch {} }
 
   function modal(id, html) {
     document.getElementById(id)?.remove();
@@ -727,15 +656,9 @@
         <button class="tiny" onclick="openDira()">🇰🇼</button>
         <button class="tiny" onclick="openRadarPlus()">📡</button>
         <button class="tiny" onclick="startKuwaitiChallenge()">🧩</button>
-        <button class="tiny" id="bellaVoiceToggle">${v.voiceEnabled ? "🔊" : "🔇"}</button>
       `);
-      document.getElementById("bellaVoiceToggle").onclick = toggleVoice;
     }
     const inputArea = document.querySelector(".input-area");
-    if (inputArea && !document.getElementById("bellaMic")) {
-      const mic = document.createElement("button"); mic.id = "bellaMic"; mic.className = "mic-btn"; mic.textContent = "🎙️"; mic.onclick = startVoiceInput;
-      inputArea.insertBefore(mic, inputArea.querySelector(".send"));
-    }
     const heroActions = document.querySelector(".hero-actions");
     if (heroActions && !document.getElementById("heroMemory")) {
       heroActions.insertAdjacentHTML("beforeend", `<button class="ghost" id="heroMemory" onclick="openMemoryPanel()">ذاكرة بيلا 🧠</button><button class="ghost" onclick="openPrivacy()">الخصوصية 🔐</button><button class="ghost" onclick="openRadarPlus()">رادار القز+ 📡</button>`);
@@ -757,7 +680,6 @@
   function escapeHtml(str) { return String(str).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#039;" }[c])); }
   function escapeAttr(str) { return escapeHtml(str).replace(/`/g, "&#096;"); }
 
-  document.addEventListener("pointerdown", e => { if (e.target.closest("button,.theme-swatch")) { ensureAudio(); clickFx(); } }, { passive: true });
 
   window.addEventListener("load", () => {
     if (typeof s !== "undefined") {

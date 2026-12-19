@@ -271,7 +271,6 @@
           <button id="bellaAccountSettings">👤 الحساب</button>
           <button id="bellaThemeSettings">🎨 الثيم</button>
           <button id="bellaMemorySettings">🧠 الذاكرة</button>
-          <button id="bellaVoiceSettings">🔊 صوت بيلا</button>
         </div>
         <div class="bella-activities-section" id="bellaSettingsAdmin" hidden>
           <b class="bella-activities-label">🛡️ الإدارة</b>
@@ -309,10 +308,6 @@
     };
     modal.querySelector("#bellaThemeSettings").onclick = () => { modal.remove(); runAction("showTheme"); };
     modal.querySelector("#bellaMemorySettings").onclick = () => { modal.remove(); runAction("openMemoryPanel"); };
-    modal.querySelector("#bellaVoiceSettings").onclick = () => {
-      const voiceToggle = document.getElementById("bellaVoiceToggle");
-      if (voiceToggle) voiceToggle.click();
-    };
     modal.querySelector("#bellaOwnerSettings").onclick = () => {
       modal.remove();
       window.BellaOwnerCenter?.open?.();

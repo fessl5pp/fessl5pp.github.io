@@ -281,13 +281,11 @@
     <p data-alert></p><button type="button" data-refresh>تحديث</button>
     <button type="button" data-control>تعديل الشخصية والمميزات</button>
     <p>النشطون حسابات مسجلة فتحت بيلا آخر دقيقتين. التقدير للطلبات المقبولة من نسخة V50 منذ إعداد التكلفة، ولا يمثّل فاتورة المزوّد.</p>
-    <details data-config71><summary>الشخصية والمكالمات والمرفقات</summary>
+    <details data-config71><summary>الشخصية والمرفقات</summary>
     <p>الدرجة من ٠ إلى ٣. رفعها يزيد حضور الأسلوب بالسوالف العادية.</p>
     <label>المزح<input type="range" min="0" max="3" data-humor></label>
     <label>الدفا<input type="range" min="0" max="3" data-warmth></label>
     <label><input type="checkbox" data-uploads> تحليل الصور والملفات للمسجلين</label>
-    <label>المكالمة المباشرة<select data-live><option value="off">مقفلة</option><option value="owner">المالك فقط</option><option value="members">كل الحسابات المسجّلة</option></select></label>
-    <p>ثلاث محاولات باليوم لكل حساب. الاتصال يحسب كطلب واحد، وتكلفة الصوت الفعلية تختلف حسب المدة ولا تدخل كاملة بالتقدير.</p>
     <p data-preview71></p><button data-save71 disabled>حفظ إعدادات بيلا</button><p role="status" data-result71></p></details>
     <details><summary>الميزانية وسلوك بيلا</summary>
     <label>تكلفة تقديرية لكل ألف طلب بالدينار<input type="number" inputmode="decimal" min="0" step=".001" data-rate></label>
@@ -316,15 +314,14 @@
     get("humor").oninput=get("warmth").oninput=demo71;
     async function configure71(save){
       const btn=get("save71"),status=get("result71");
-      if(save&&get("live").value==="members"&&!confirm("السماح بمكالمات مدفوعة من رصيد المشروع لكل الحسابات المسجلة؟"))return;
       btn.disabled=true;status.textContent="لحظة…";
       try{
-        const p_data=save?{save:true,live:get("live").value,uploads:get("uploads").checked,humor:+get("humor").value,warmth:+get("warmth").value}:{};
+        const p_data=save?{save:true,live:"off",uploads:get("uploads").checked,humor:+get("humor").value,warmth:+get("warmth").value}:{};
         const cfg=await rpc("bella_options_v71",{p_data});
         if(cfg?.starts==null)throw Error("owner");
-        for(const key of ["humor","warmth","live"])get(key).value=cfg[key];
+        for(const key of ["humor","warmth"])get(key).value=cfg[key];
         get("uploads").checked=cfg.uploads;demo71();btn.disabled=false;
-        status.textContent=(save?"تم الحفظ · ":"")+"محاولات الاتصال اليوم "+cfg.starts;
+        status.textContent=(save?"تم الحفظ · ":"")+"الصوت والمكالمات متوقفة";
       }catch{status.textContent="تعذر تحميل الإعدادات. سكّر القسم وافتحه للتحديث.";}
     }
     get("config71").ontoggle=()=>{if(get("config71").open)configure71(false);};

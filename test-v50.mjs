@@ -66,29 +66,11 @@ ui60.followUp60();ui60.followUp60();
 assert.equal(ui60.sent,1);
 
 const speakSrc=fs.readFileSync('bella-voice.js','utf8');
-const controls={firstChild:{},lastChild:{},children:[{},{}]};
-const win={classList:{contains:()=>true}},inp={value:'',addEventListener(){}};
-const nodes={win,inp,bw40:{after(){}}};
-let recognizer,sent,hidden;
-const env={
-  document:{createElement:()=>controls,getElementById:k=>nodes[k],querySelector:()=>null,addEventListener:(k,f)=>{hidden=f;}},
-  window:{confirm:()=>true,addEventListener(){},SpeechRecognition:class{start(){recognizer=this}abort(){this.aborted=true}},
-    send:async()=>{sent=inp.value;inp.value='';return true}},
-  MutationObserver:class{observe(){}},setTimeout,clearTimeout
-};
-vm.runInNewContext(speakSrc,env);
-controls.firstChild.onclick();
-assert.equal(env.window.BellaVoice.calling,true);
-await recognizer.onresult({results:[[{transcript:'يا هلا'}]]});
-assert.equal(sent,'يا هلا');
-const old=recognizer;
-controls.lastChild.onclick();
-assert.notEqual(old,recognizer);
-env.document.hidden=true;hidden();
-assert.ok(recognizer.aborted);
-assert.equal(env.window.BellaVoice.calling,false);
-assert.equal(env.window.BellaVoice.enabled,false);
-console.log('V60 social, event, voice and interruption tests passed');
+const silent={window:{},localStorage:{removeItem(){},getItem(){return '{"voiceEnabled":true}'},setItem(k,v){assert.equal(JSON.parse(v).voiceEnabled,false)}}};
+vm.runInNewContext(speakSrc,silent);
+assert.equal(silent.window.BellaVoice.enabled,false);
+assert.equal(silent.window.BellaVoice.toggle(),false);
+assert.equal(silent.window.BellaVoice.speak("test"),false);
 
 const plus=vm.runInNewContext(src.slice(src.indexOf("function plusActive"),src.indexOf("  function showPlan"))+";plusActive");
 for(const plan of ["Pro","Ultimate","Free","VIP",null])assert.equal(plus({plan,expires:"2030-01-01"},"2026-12-19"),false);
@@ -99,31 +81,27 @@ assert.match(ownerCode,/data-price/);
 assert.doesNotMatch(ownerCode,/<option>(Pro|Ultimate|VIP)<\/option>/);
 console.log("Plus-only membership and expiration checks passed");
 
-const {attachment71,voiceConfig71,live71}=await import('./lib/bella-v71.js');
+const {attachment71}=await import('./lib/bella-v71.js');
 const encode71=(mime,value)=>"data:"+mime+";base64,"+Buffer.from(value).toString("base64");
 assert.equal(attachment71(encode71("application/pdf","%PDF-1.7")).type,"input_file");
 assert.equal(attachment71(encode71("image/jpeg",[255,216,255,215])).type,"input_image");
 assert.match(attachment71(encode71("text/plain","الكويت")).text,/الكويت/);
 for(const bad of [null,"https://example.com",encode71("image/jpeg","not image"),encode71("text/plain","x".repeat(48001)),encode71("image/svg+xml","x")])assert.equal(attachment71(bad),null);
-const cfg71=voiceConfig71({humor:1,warmth:2},"unknown");
-assert.equal(cfg71.audio.input.turn_detection.interrupt_response,true);
-assert.equal(cfg71.audio.output.voice,"marin");
-const orig71=globalThis.fetch;
-try{
- const response={status(code){this.code=code;return this;},json(data){this.data=data;},setHeader(){}};
- let enabled=false,calls=0;
- globalThis.fetch=async(url,init)=>{
-   if(url.includes("bella_options_v71"))return {ok:true,json:async()=>({permitted:enabled,humor:1,warmth:1})};
-   calls++;assert.equal(init.body.get("sdp"),"offer");return {ok:true,text:async()=>"answer"};
- };
- const request={headers:{},body:{sdp:"offer"}};
- await live71(request,response,"mock");assert.equal(response.code,403);assert.equal(calls,0);
- enabled=true;await live71(request,response,"mock");assert.equal(response.data.sdp,"answer");assert.equal(calls,1);
-}finally{globalThis.fetch=orig71;}
+const controlSrc=fs.readFileSync("lib/bella-control.js","utf8");
+const router=controlSrc.slice(controlSrc.indexOf("function isModelAvailabilityError"),controlSrc.indexOf("function installOpenAiPersonaPatch"));
+const requests=[];
+const run=vm.runInNewContext(router+";fetchOpenAiWithFallback",{nativeFetch:async(_,init)=>{
+  requests.push(JSON.parse(init.body));
+  return requests.length===1?new Response(JSON.stringify({error:{code:"model_not_found"}}),{status:404}):new Response("ok");
+}});
+assert.ok((await run("mock",{}, {model:"gpt-6-luna",reasoning:{effort:"low"},text:{verbosity:"low"}})).ok);
+assert.deepEqual(requests.map(x=>x.model),["gpt-5-mini","gpt-4.1-mini"]);
+assert.equal(requests[1].reasoning,undefined);
+assert.equal(requests[1].text.verbosity,undefined);
 const pick=vm.runInNewContext(src.slice(src.indexOf("  function pickFacts71"),src.indexOf("  function context50"))+";pickFacts71",{norm:x=>x});
 const facts=[{kind:"شخص",name:"عيسى",desc:"رفيجي بالجامعة"},{kind:"هدف",name:"معدلي",desc:"امتياز"}];
 assert.equal(pick(facts,"تذكرين عيسى؟").length,1);
 assert.equal(pick(facts,"السلام عليكم").length,0);
 assert.match(voice("الثاني"),/مرجع الكلمة/);
 assert.match(voice("قلت لج أبي الأحمر"),/الجواب المرفوض/);
-console.log("V71 context, relevance, media and simulated realtime permissions passed");
+console.log("V71 context, relevance, media and silent mode and simulated model fallback passed");
