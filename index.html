@@ -84,7 +84,7 @@
 <div class="wrap">
   <div class="top-island">
     <div class="mini"><b id="xp-val">0</b><span>XP</span></div>
-    <div class="mini"><b id="lvl-val">1</b><span>Level</span></div>
+    <div class="mini"><b id="lvl-val">1</b><span>المستوى</span></div>
     <div class="mini"><b id="rank-val">مبتدئ</b><span>اللقب</span></div>
     <div class="mini"><b id="streak-val">0</b><span>سوالف</span></div>
     <div class="mood-pill" id="mood-pill">🙂 النفسية وسط</div>
@@ -95,10 +95,10 @@
       <div class="logo" id="heroAvatar">B</div>
       <div class="txt"><b>Bella</b><span>بيلا الكويتية</span></div>
     </div>
-    <h1>بيلا 🇰🇼 سوالف، قطات، ومزاج على حسبك</h1>
-    <div class="sub">مو بس تجاوبك — تتذكر سوالفك، تربط اللي قلته قبل، وتفهم المقصد والجو قبل لا ترد.</div>
+    <h1>بيلا 🇰🇼 سوالف وقطّات على جوّك</h1>
+    <div class="sub">سولف مع بيلا باللهجة الكويتية، ادرس معاها، أو جرّب ألعابها. إنت تختار شنو تتذكّر من سوالفك.</div>
     <div class="hero-actions">
-      <button class="btn" onclick="(window.openChat || window.__openBella)()">دش سولف وياها ⚡</button>
+      <button class="btn" onclick="(window.openChat || window.__openBella)()">دش وسولف وياها ⚡</button>
       <button class="ghost" onclick="openBellaSettings()">الإعدادات ⚙️</button>
       <button class="ghost" onclick="openBellaActivities()">فعاليات بيلا 🎮</button>
     </div>
@@ -123,7 +123,7 @@
   </div>
 
   <div class="msg-box" id="box"></div>
-  <div class="mode-panel"><div class="mode-head"><span>مزاج بيلا يتغير تلقائيًا وبشكل تدريجي</span><b id="mode-status">🙂 النفسية وسط</b></div></div>
+  <div class="mode-panel"><div class="mode-head"><span>مزاج بيلا يتغيّر مع السالفة</span><b id="mode-status">🙂 النفسية وسط</b></div></div>
   <div class="quick-suggestions" id="quickSuggestions" hidden aria-label="اقتراحات سريعة">
     <button onclick="document.getElementById('inp').value='شلونچ؟';window.__bellaSubmit()">شلونچ؟</button><button onclick="document.getElementById('inp').value='شنو تتذكرين عني؟';window.__bellaSubmit()">شنو تتذكرين؟</button><button onclick="document.getElementById('inp').value='ابي اتقهوى';window.__bellaSubmit()">أبي أتقهوى</button><button onclick="document.getElementById('inp').value='نكتة';window.__bellaSubmit()">نكتة</button><button onclick="openDira()">شكو ماكو؟</button>
   </div>
@@ -172,7 +172,7 @@
       window.__bellaBasicAdd(response.ok ? (data.reply || 'ما فهمتها عدل، عيدها لي؟') : (data.error || 'صار تعليق بسيط، جرّب مرة ثانية.'), 'bot');
     } catch (error) {
       window.__bellaRemoveBasicTyping();
-      window.__bellaBasicAdd('النت أو الشات علق شوي، جرّب مرة ثانية.', 'bot');
+      window.__bellaBasicAdd('تعذّر الاتصال ببيلا. جرّب مرة ثانية.', 'bot');
     } finally {
       if (btn) btn.disabled = false;
     }
@@ -191,8 +191,9 @@
       if (typeof window.send === 'function') {
         try { await window.send(); } catch (error) { console.error('Bella primary send failed:', error); }
         const accepted = document.querySelectorAll('#box .m.user').length > before || input.value !== beforeValue;
-        if (accepted) return;
+        if (accepted || window.BellaFiles71?.pending) return;
       }
+      if(window.BellaFiles71?.pending)return;
       await window.__bellaEmergencySend(text);
     } finally {
       window.__bellaSubmitBusy = false;

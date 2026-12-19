@@ -23,16 +23,17 @@
   }
   add.onclick=()=>{
     if(reading)return;
-    if(!scope())return say("انتظر تحميل حسابك","إغلاق");
-    if(confirm("اختر صورة JPG أو PNG أو WebP أو PDF حتى ٢ م.ب، أو TXT حتى ٤٨ ك.ب. للي مسجلين دخول. يرسل المرفق للتحليل مع رسالتك التالية فقط. تجنب المعلومات الحساسة."))pick.click();
+    if(!scope())return say("انتظر لين يكتمل تحميل حسابك.","إغلاق");
+    if(scope()==="guest")return say("سجّل دخولك عشان ترفق صورة أو ملف.","إغلاق");
+    if(confirm("اختر صورة JPG أو PNG أو WebP أو ملف PDF بحجم أقصاه ٢ ميغابايت، أو ملف TXT حتى ٤٨ كيلوبايت. بنرسل المرفق للتحليل مع رسالتك الجاية فقط. تجنّب المعلومات الحساسة."))pick.click();
   };
   pick.onchange=async()=>{
     const chosen=pick.files[0];if(!chosen)return;
     clear();const ticket=version,owner=scope();
     const mime=chosen.type||(/\.txt$/i.test(chosen.name)?"text/plain":"");
     if(!["image/png","image/jpeg","image/webp","application/pdf","text/plain"].includes(mime)||
-      !chosen.size||chosen.size>(mime==="text/plain"?48000:2097152))return say("صيغة أو حجم غير مدعوم","إغلاق");
-    reading=true;add.disabled=true;say("جاري تجهيز الملف…");
+      !chosen.size||chosen.size>(mime==="text/plain"?48000:2097152))return say("تأكّد من نوع الملف وحجمه.","إغلاق");
+    reading=true;add.disabled=true;say("نجهّز الملف…");
     const reader=new FileReader();
     reader.onerror=()=>{if(ticket===version){clear();say("تعذرت قراءة الملف","إغلاق");}};
     reader.onload=()=>{
@@ -47,6 +48,7 @@
   };
   window.BellaFiles71=Object.freeze({
     get busy(){return reading;},
+    get pending(){return !!file;},
     take(){
       if(!file)return null;
       const data=file.owner===scope()?file.data:null;clear();return data;

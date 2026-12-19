@@ -32,9 +32,12 @@
   function load() {
     try {
       const saved = JSON.parse(localStorage.getItem(KEY) || "null");
-      return saved ? { ...structuredClone(defaults), ...saved, mood: { ...defaults.mood, ...(saved.mood || {}) }, stats: { ...defaults.stats, ...(saved.stats || {}) } } : structuredClone(defaults);
+      if(saved)for(const key of ["memory","recentReplies","recentUser"]){
+        saved[key]=Array.isArray(saved[key])?saved[key].filter(x=>typeof x==="string"):[];
+      }
+      return saved ? { ...JSON.parse(JSON.stringify(defaults)), ...saved, mood: { ...defaults.mood, ...(saved.mood || {}) }, stats: { ...defaults.stats, ...(saved.stats || {}) } } : JSON.parse(JSON.stringify(defaults));
     } catch {
-      return structuredClone(defaults);
+      return JSON.parse(JSON.stringify(defaults));
     }
   }
 
@@ -172,7 +175,7 @@
   function learnFromText(text) {
     // Durable memory is opt-in only. General preferences still influence the current
     // conversation through history/style, but are not persisted unless the user asks.
-    const rememberMatch = text.match(/(?:تذكري|تذكرين|احفظي|حفظي|لا تنسين)\s+(?:ان|إن|اني|إني)?\s*(.{3,80})/i);
+    const rememberMatch = text.trim().match(/^(?:تذكري|احفظي|حفظي|لا تنسين)\s+(?:[اإأ]ني?\s+)?(.{3,80})/i);
     if (rememberMatch) addMemory(rememberMatch[1]);
   }
 
@@ -225,6 +228,10 @@
     let dots = 0;
     typingTimer = setInterval(() => {
       dots = (dots + 1) % 4;
+      if (!node.isConnected || node.classList.contains("bella-streaming") || !node.firstChild ||
+          !node.firstChild.textContent.startsWith("بيلا تكتب")) {
+        clearInterval(typingTimer);typingTimer=null;return;
+      }
       const t = node.querySelector(".vnext-time");
       node.firstChild.textContent = `بيلا تكتب${".".repeat(dots)}`;
       if (t) node.appendChild(t);
@@ -236,7 +243,7 @@
     typingTimer = null;
     const bots = [...document.querySelectorAll("#box .m.bot")];
     const last = bots[bots.length - 1];
-    if (last && messageText(last).startsWith("بيلا تكتب")) last.remove();
+    if (last && !last.classList.contains("bella-streaming") && /^بيلا تكتب[.]*$/.test(messageText(last))) last.remove();
   }
 
   function recordReply(reply) {
@@ -265,7 +272,10 @@
       })
     });
     const data = await response.json().catch(() => ({}));
-    if (!response.ok) return data.error || "صار شي بالربط الحين، جرب عقب شوي.";
+    if (!response.ok || typeof data?.reply!=="string" || !data.reply.trim()){
+      const error=typeof data?.error==="string"&&/[ء-ي]/.test(data.error)?data.error:"تعذّر الاتصال ببيلا. جرّب مرة ثانية.";
+      return attachment?error+" أرفق الملف من جديد مع سؤالك.":error;
+    }
     if (data.mode && typeof s !== "undefined") s.mode = data.mode;
     const reply = data.reply || "ما فهمتها عدل، عيدها لي بطريقة ثانية؟";
     recordReply(reply);
@@ -274,7 +284,7 @@
 
   function splitReply(reply) {
     const text = String(reply || "").trim();
-    if (text.length < 36 || text.length > 340 || /https?:|\n|[|#`]|\d[.]\d/u.test(text)) return [text];
+    if (text.includes("أرفق الملف من جديد") || window.BellaRuntime?.isErrorText?.(text) || text.length < 36 || text.length > 340 || /https?:|\n|[|#`]|\d[.]\d/u.test(text)) return [text];
     const parts = text.split(/(?<=[.!؟…])\s+|\n+/).map(x => x.trim()).filter(Boolean);
     if (parts.length < 2) return [text];
     const first = parts.shift();
@@ -310,7 +320,7 @@
     const text = (input?.value || "").trim();
     if (!text) return false;
     if (text.length > 4000) {
-      showToast("اختصرها شوي، الرسالة طويلة حيل 😅");
+      showToast("اختصرها شوي، الرسالة أطول من ٤٠٠٠ حرف 😅");
       return false;
     }
 
@@ -342,18 +352,20 @@
 
       const attachment=window.BellaFiles71?.take();
       let reply = attachment?await getAIReply(text,attachment):repeatedReply(text);
-      if (!reply && hasAny(text, ["شنو تتذكرين عني", "شنو حافظه عني", "ذاكرتج", "ذاكرتك"])) {
-        hideTyping();
-        typingVisible = false;
-        openMemoryPanel();
-        return true;
+      const command=norm(text);
+      if(!attachment && /^(?:انسي? كل شي[ء]?|امسحي? (?:ذاكرتج|الذاكره))$/.test(command)){
+        v.memory=[];v.recentReplies=[];v.recentUser=[];persist();
+        reply="مسحت تفضيلات المحادثة وذكريات بيلا المحلية. تقدر تدير الذكريات السحابية من حسابك.";
+      }else if(!attachment && /^(?:شنو تتذكرين عني|شنو حافظه عني|ذاكرتج|ذاكرتك)$/.test(command)){
+        hideTyping();typingVisible=false;openMemoryPanel();return true;
       }
-      if (!reply && hasAny(text, ["انس كل شي", "انسي كل شي", "امسحي ذاكرتج", "امسح الذاكره"])) {
-        v.memory = [];
-        persist();
-        reply = "تم، مسحت الأشياء اللي كنت حافظتها عنك من هالجهاز.";
+      if(!attachment){
+        const name=command.match(/^(?:اسمي(?: هو)?|ناديني|ينادوني|يدلعوني) ([\p{L}]{2,18})$/u);
+        if(name && !/[؟?]/.test(text) && !/^(?:شنو|ايش|غلط|صح|منو|مو|شسمه)$/.test(name[1])){
+          v.name=text.trim().split(/\s+/).pop().replace(/[^\p{L}]/gu,"");persist();
+        }
       }
-      if (!reply && typeof getReply === "function") {
+      if (reply == null && typeof getReply === "function") {
         try { reply = getReply(text); } catch { reply = null; }
       }
       if (reply === null || reply === undefined) reply = await getAIReply(text);
@@ -362,7 +374,7 @@
       await new Promise(r => setTimeout(r, minDelay));
       hideTyping();
       typingVisible = false;
-      if (reply) await renderReply(reply, seriousText(text));
+      if (reply) await renderReply(reply, !!attachment || seriousText(text));
 
       if (typeof s !== "undefined") {
         const oldLvl = s.lvl || 1;

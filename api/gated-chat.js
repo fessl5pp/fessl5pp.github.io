@@ -117,14 +117,19 @@ export default async function handler(req, res) {
     return handleBellaOwnerPersonaPreview(req, res);
   }
 
+  if (req.method!=="POST")return res.status(405).json({error:"Method not allowed"});
+  if(rejectInvalidRequest(req,res))return;
+  if(!req.body||typeof req.body!=="object"||Array.isArray(req.body)||typeof req.body.message!=="string"||!req.body.message.trim())
+    return res.status(400).json({error:"اكتب رسالتك أول."});
+  if(req.body.message.trim().length>4000)return res.status(413).json({error:"الحد الأقصى للرسالة ٤٠٠٠ حرف."});
   const requestStartedAt = Date.now();
   const access = await checkBellaAccountAccess(req);
   if (rejectSuspendedAccount(res, access)) return;
   req.__bellaAccountVerified = access;
 
-  if ((req.body?.workspace || req.body?.attachment!==undefined) && rejectInvalidRequest(req, res)) return;
   req.body = scopeWorkspace(req.body);
-  const history = Array.isArray(req.body?.history) ? req.body.history : [];
+  const history = Array.isArray(req.body?.history) ? req.body.history.filter(x=>x&&["user","assistant"].includes(x.role)&&typeof x.content==="string").slice(-20) : [];
+  req.body.history=history;
 
   // v31 is ephemeral and server-derived from the current request + recent user/assistant history.
   // It never persists goals/constraints and never lets the client choose trusted model/instruction state.

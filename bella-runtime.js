@@ -18,7 +18,7 @@
 
   function friendlyNetworkMessage() {
     if (navigator.onLine === false) return "النت مقطوع الحين، أول ما يرجع جرّب مرة ثانية.";
-    return "النت أو السيرفر طول شوي، جرّب مرة ثانية.";
+    return "تعذّر الاتصال ببيلا. تأكّد من الإنترنت وجرّب مرة ثانية.";
   }
 
   function jsonResponse(payload, status = 200, extraHeaders = {}) {
@@ -56,7 +56,7 @@
       }
 
       if (window.BellaWorkspace40) body = window.BellaWorkspace40.prepare(body);
-      const streamRequested = window.BellaSpeed?.supportsStreaming?.() === true;
+      const streamRequested = !body.attachment && window.BellaSpeed?.supportsStreaming?.() === true;
       const headers = new Headers(init.headers || {});
       if (streamRequested) {
         body.stream = true;
@@ -108,6 +108,8 @@
         if (reply) window.BellaSpeed?.delta?.(reply);
         return;
       }
+      if(event.type==="response.refusal.delta" && typeof event.delta==="string"){reply+=event.delta;return;}
+      if(event.type==="response.incomplete")throw new Error("incomplete");
       if (event.type === "error" || event.type === "response.failed") {
         const message = event.message || event.error?.message || "الرد انقطع بالنص، جرّب مرة ثانية.";
         throw new Error(message);
@@ -200,6 +202,7 @@
   window.fetch = guardedFetch;
 
   const errorPhrases = [
+    "تعذّر الاتصال ببيلا","الرد طوّل","انقطع الرد","تعذّر تحميل الرد","خدمة الردود مشغولة","تعذّر الوصول إلى نموذج الرد",
     "النت أو السيرفر طول شوي",
     "النت مقطوع الحين",
     "الربط مع الذكاء الاصطناعي تعطل شوي",
@@ -243,7 +246,7 @@
   }
 
   async function retryBotMessage(errorNode) {
-    if (!errorNode || errorNode.dataset.retrying === "1") return;
+    if (!errorNode || errorNode.dataset.retrying === "1" || document.querySelector(".send:disabled")) return;
     const userNode = findPreviousUser(errorNode);
     const userText = cleanMessageText(userNode);
     if (!userText || typeof window.getAIReply !== "function") return;
@@ -278,7 +281,7 @@
   function decorateErrorMessage(node) {
     if (!node?.classList?.contains("bot")) return;
     const text = cleanMessageText(node);
-    if (!isErrorText(text)) return;
+    if (!isErrorText(text) || text.includes("أرفق الملف من جديد")) return;
 
     node.classList.add("bella-net-error");
     const next = node.nextElementSibling;

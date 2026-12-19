@@ -112,8 +112,8 @@
         theme: String(legacy.theme || "theme-blue"),
         randomSuggestions: settings.randomSuggestions === true,
         longContext: settings.longContext !== false,
-        voiceEnabled: vnext.voiceEnabled === true,
-        sfxEnabled: vnext.sfxEnabled !== false
+        voiceEnabled: false,
+        sfxEnabled: false
       },
       state: {
         firstSeen: Number(vnext.firstSeen) || Date.now(),
@@ -184,8 +184,8 @@
     vnext.memory = uniqueMemory([...(remote.memory || []), ...(vnext.memory || [])]);
     vnext.stats = mergeStats(vnext.stats, remoteStats);
     if (remoteState.firstSeen) vnext.firstSeen = Math.min(Number(vnext.firstSeen) || Date.now(), Number(remoteState.firstSeen) || Date.now());
-    if (typeof prefs.voiceEnabled === "boolean") vnext.voiceEnabled = prefs.voiceEnabled;
-    if (typeof prefs.sfxEnabled === "boolean") vnext.sfxEnabled = prefs.sfxEnabled;
+    if (typeof prefs.voiceEnabled === "boolean") vnext.voiceEnabled = false;
+    if (typeof prefs.sfxEnabled === "boolean") vnext.sfxEnabled = false;
 
     if (typeof prefs.randomSuggestions === "boolean") settings.randomSuggestions = prefs.randomSuggestions;
     if (typeof prefs.longContext === "boolean") settings.longContext = prefs.longContext;
@@ -485,11 +485,13 @@
   function friendlyError(error) {
     const text = String(error?.message || error || "").toLowerCase();
     if (text.includes("invalid login credentials")) return "الإيميل أو كلمة المرور مو صح.";
-    if (text.includes("email not confirmed")) return "فعّل الإيميل أول من الرسالة اللي وصلتك، وعقب سجل دخول.";
-    if (text.includes("user already registered")) return "هذا الإيميل عنده حساب من قبل. جرّب تسجيل الدخول.";
-    if (text.includes("password should be")) return "كلمة المرور ضعيفة؛ خلها 8 خانات أو أكثر.";
+    if (text.includes("email not confirmed")) return "فعّل الإيميل أول من الرسالة اللي وصلتك، وعقبها سجّل دخولك.";
+    if (text.includes("user already registered")) return "هذا الإيميل مسجّل من قبل. جرّب تسجّل دخولك.";
+    if (text.includes("password should be")) return "كلمة المرور ضعيفة. اختر كلمة مرور أطول.";
     if (text.includes("rate limit")) return "كثرت المحاولات بسرعة، نطر شوي وجرب مرة ثانية.";
-    return error?.message || "صار خطأ بالحساب، جرّب مرة ثانية.";
+    if(text.includes("failed to fetch")||text.includes("network"))return "تأكّد من اتصالك بالإنترنت وجرّب مرة ثانية.";
+    if(text.includes("invalid email"))return "تأكّد من كتابة الإيميل بشكل صحيح.";
+    return /[ء-ي]/.test(text)?error.message:"تعذّر إكمال العملية. جرّب مرة ثانية.";
   }
 
   function ensureStyles() {
@@ -535,7 +537,7 @@
       <p>الحساب اختياري. إذا سجلت، بيلا تعرف اسمك وتزامن تقدمك وذاكرتها البسيطة بين أجهزتك.</p>
       <div class="bella-account-tabs">
         <button id="bellaTabSignup" class="${mode === "signup" ? "active" : ""}">إنشاء حساب</button>
-        <button id="bellaTabLogin" class="${mode === "login" ? "active" : ""}">تسجيل دخول</button>
+        <button id="bellaTabLogin" class="${mode === "login" ? "active" : ""}">تسجيل الدخول</button>
       </div>
       <div class="bella-account-grid">
         <label id="bellaAccountNameWrap" ${mode === "login" ? "hidden" : ""}>الاسم أو اللقب<input id="bellaAccountName" maxlength="40" autocomplete="name" placeholder="مثال: فيصل"></label>
@@ -594,7 +596,7 @@
       <div class="bella-account-row">
         <button id="bellaSaveName" class="bella-account-action primary">حفظ الاسم</button>
         <button id="bellaSyncNow" class="bella-account-action">مزامنة الآن</button>
-        <button id="bellaSignOut" class="bella-account-action">تسجيل خروج</button>
+        <button id="bellaSignOut" class="bella-account-action">تسجيل الخروج</button>
       </div>
       <p class="bella-account-note">محادثاتك الكاملة ما تنرفع للحساب تلقائيًا. ذاكرة سياق السوالف الطويلة تبقى محليًا على الجهاز حسب إعدادك.</p>`;
 
@@ -612,7 +614,7 @@
     };
     card.querySelector("#bellaSyncNow").onclick = async () => {
       const button = card.querySelector("#bellaSyncNow");
-      button.textContent = "جاري المزامنة...";
+      button.textContent = "نزامن بياناتك…";
       const ok = await syncNow();
       button.textContent = ok ? "تمت المزامنة ✅" : "تعذرت المزامنة";
       setTimeout(() => { if (button.isConnected) button.textContent = "مزامنة الآن"; }, 1800);
@@ -680,7 +682,7 @@
       if (!card) return;
       const note = document.createElement("p");
       note.className = "bella-account-privacy";
-      note.textContent = "إذا سجلت بحساب بيلا، نزامن الاسم والتقدم والتفضيلات وذاكرة مختصرة اخترتها بيلا. ما نرفع نص محادثاتك الكاملة للحساب تلقائيًا.";
+      note.textContent = "إذا سجلت بحساب بيلا، نزامن الاسم والتقدم والتفضيلات والذكريات اللي اخترت تحفظها. ما نرفع نص محادثاتك الكاملة للحساب تلقائيًا.";
       const button = card.querySelector("button");
       if (button) card.insertBefore(note, button); else card.appendChild(note);
     }

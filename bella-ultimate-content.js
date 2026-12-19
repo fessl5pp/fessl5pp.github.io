@@ -27,7 +27,7 @@
     achievements: {},
     favorites: [],
     recentRumors: [],
-    settings: { sfx: true, haptics: true, confetti: true },
+    settings: { sfx: false, haptics: true, confetti: true },
     dailyWisdom: { day: "", completed: false }
   };
 
@@ -161,22 +161,6 @@
     } catch {}
   }
 
-  function beep(ok) {
-    if (!state.settings.sfx) return;
-    try {
-      const AC = window.AudioContext || window.webkitAudioContext;
-      if (!AC) return;
-      const ctx = new AC();
-      const osc = ctx.createOscillator();
-      const gain = ctx.createGain();
-      osc.frequency.value = ok ? 660 : 220;
-      osc.type = ok ? "sine" : "triangle";
-      gain.gain.setValueAtTime(0.035, ctx.currentTime);
-      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.12);
-      osc.connect(gain); gain.connect(ctx.destination); osc.start(); osc.stop(ctx.currentTime + 0.13);
-      setTimeout(() => ctx.close().catch(()=>{}), 220);
-    } catch {}
-  }
   function vibrate(ok) { if (state.settings.haptics && navigator.vibrate) try { navigator.vibrate(ok ? 35 : [40,35,40]); } catch {} }
   function confetti() {
     if (!state.settings.confetti || matchMedia?.("(prefers-reduced-motion: reduce)")?.matches) return;
@@ -308,12 +292,12 @@
       button.classList.add("correct");
       feedback.className="bella-game-feedback ok";
       feedback.textContent=`صح عليك ✅ +${points} XP — ${q.explanation}`;
-      beep(true); vibrate(true); addXP(points);
+       vibrate(true); addXP(points);
     } else {
       ss.streak=0; button.classList.add("wrong");
       feedback.className="bella-game-feedback no";
       feedback.textContent=`غلط ❌ — ${q.explanation}`;
-      beep(false); vibrate(false);
+       vibrate(false);
     }
 
     const g=state.stats.byGame[ss.kind];
@@ -338,7 +322,7 @@
     saveState();
     const perfect=total>=10 && ss.correct===total;
     const newly=unlockAchievements({lastPerfect:perfect});
-    if(perfect){confetti();beep(true);}
+    if(perfect){confetti();}
     const pct=Math.round((ss.correct/Math.max(1,total))*100);
     const host=modal("bellaGameCenterPlay",`
       <div class="bella-game-top"><div><h2>خلصت الجولة 🎮</h2><p>${gameTitle(ss.kind)}</p></div><button class="bella-game-close" data-close>✕</button></div>
@@ -417,7 +401,6 @@
     ensureStyles();
     const host=modal("bellaGameSettings",`
       <div class="bella-game-top"><div><h2>إعدادات الألعاب ⚙️</h2><p>المؤثرات اختيارية وتشتغل على جهازك بس.</p></div><button class="bella-game-close" data-close>✕</button></div>
-      <label class="bella-game-toggle"><span><b>صوت الصح والغلط 🔊</b><br><small>نغمة قصيرة داخل اللعبة</small></span><input type="checkbox" data-setting="sfx" ${state.settings.sfx?"checked":""}></label>
       <label class="bella-game-toggle"><span><b>اهتزاز خفيف 📳</b><br><small>إذا جهازك يدعم الاهتزاز</small></span><input type="checkbox" data-setting="haptics" ${state.settings.haptics?"checked":""}></label>
       <label class="bella-game-toggle"><span><b>احتفال النتيجة 🎉</b><br><small>كونفيتي عند الفل مارك</small></span><input type="checkbox" data-setting="confetti" ${state.settings.confetti?"checked":""}></label>
       <div class="bella-game-actions"><button id="bellaGameSettingsBack" class="vnext-primary">تم</button></div>

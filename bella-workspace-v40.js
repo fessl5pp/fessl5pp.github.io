@@ -72,7 +72,7 @@
             save50();q("[data-results]").previousElementSibling.textContent="حفظت تقييمك · "+style;
           });
         }
-      }else button(row,"تعديل وإعادة إرسال",()=>{input.value=content.slice(0,4000);dialog.close();input.focus();});
+      }else button(row,"عدّل قبل الإرسال",()=>{input.value=content.slice(0,4000);dialog.close();input.focus();});
       button(row,"انتقل",()=>{dialog.close();hit.scrollIntoView({block:"center"});hit.animate([{outline:"2px solid #67e8f9"},{outline:"2px solid transparent"}],1200);});
       button(row,"اقتبس",()=>{
         const next="«"+content+"» "+input.value;
@@ -137,7 +137,7 @@
       score.textContent="نتيجتك "+correct+" من "+round.length+" · "+Math.round(correct*100/round.length)+"٪";
       write(summary,"أطول سلسلة صحيحة "+best);
       if(missed.length){
-        button(card,"أعد الأخطاء فقط",()=>startRound(missed.map(item=>item.row)));
+        button(card,"راجع الأسئلة اللي غلطت فيها",()=>startRound(missed.map(item=>item.row)));
         for(const {row,answer} of missed){
           const item=document.createElement("article");summary.append(item);
           write(item,row[0]);write(item,"إجابتك «"+answer+"» · الصح «"+row[1]+"»");
@@ -261,29 +261,29 @@ function react50(state,text,now,enabled=true){
   const profile=document.createElement("details");
   profile.id="bellaPersonal50";
   profile.innerHTML=`<summary>شخصية بيلا ومناسباتي</summary>
-  <p data-member role="status">جاري التحقق من الباقة…</p>
-  <p>Plus تضيف اختيار طبع بيلا بالسوالف. التفعيل يدوي من المالك، بدون تجديد تلقائي.</p>
+  <p data-member role="status">نتحقّق من باقتك…</p>
+  <p>مع Plus تقدر تختار طبع بيلا بالسوالف. التفعيل يدوي من المالك، بدون تجديد تلقائي.</p>
   <label>طبع بيلا · Plus<select data-tone disabled><option value="">تلقائي</option><option value="soft">هادية وتسمعني</option><option value="fun">مرحة وتحب الطقطقة</option><option value="direct">صريحة ومباشرة</option></select></label>
   <p>اختيارك ينحفظ على هالجهاز ويشتغل بسياق الرد المعتاد.</p>
   <label><input type="checkbox" data-temper checked> تسمح لبيلا تزعل وتوقف السوالف ٥ دقايق بعد ٣ إهانات متتالية بدون مزح</label>
   <label><input type="checkbox" data-adapt> تذكّري أسلوبي واهتماماتي على هالجهاز</label>
   <p>مع تذكّر الأسلوب تقدر تقول «تذكري نكتتنا سالفة القهوة» أو «تذكري إني أحب البحر». تنحفظ آخر ٦ على هالجهاز وتدخل بسياق الرد المعتاد.</p>
-  <label><input type="checkbox" data-follow> اسأليني عن مناسباتي اليوم اللي عقبها، ومع تذكّر الأسلوب احفظي اختبار أو عرض أو مقابلة أو مباراة أذكرها لباجر</label>
+  <label><input type="checkbox" data-follow> اسأليني عن المناسبة ثاني يوم. إذا فعّلت تذكّر الأسلوب، احفظي الاختبارات والعروض والمقابلات والمباريات اللي أقول إنّها باجر.</label>
   <label><input type="checkbox" data-alerts> نبّهيني بإشعار عام إذا الشات مفتوح بالخلفية والمتصفح يسمح</label>
   <p>تقدر تطفي الزعل بأي وقت. التفضيلات والمناسبات محلية لهالحساب أو لزائر المتصفح. بيانات الزائر مشتركة على الجهاز.</p>
   <label>مناسبة تبيني أتذكرها<input data-event maxlength="65" placeholder="مثال اختبار الدوائر"></label>
   <input data-date type="date" aria-label="تاريخ المناسبة"><button data-add>حفظ المناسبة</button>
   <details><summary>الأشخاص والأهداف والذكريات</summary>
-  <p>احفظ بس اللي تبي بيلا تستخدمه بالسياق المعتاد. هالذكريات محلية للحساب على جهازك. تقدر تعدلها أو تحذفها، وخلّ التاريخ فاضي إذا تبيها دائمة.</p>
+  <p>احفظ بس اللي تبي بيلا تستخدمه بالسياق المعتاد. تنحفظ هالذكريات على هالجهاز لحسابك، وتنرسل التفاصيل المرتبطة بسؤالك مع الطلب. تقدر تعدلها أو تحذفها، وخلّ التاريخ فاضي إذا تبيها دائمة.</p>
   <select data-kind71 aria-label="نوع الذكرى"><option>شخص</option><option>مشروع</option><option>هدف</option><option>تفضيل</option></select>
   <input data-name71 maxlength="34" placeholder="الاسم أو العنوان">
   <input data-desc71 maxlength="96" placeholder="مثال · عيسى رفيجي بالجامعة">
-  <label>آخر يوم للذكرى<input type="date" data-until71></label>
+  <label>احتفظي بالذكرى لغاية<input type="date" data-until71></label>
   <button data-save71>حفظ أو تحديث بالاسم</button>
   <p data-info71 role="status"></p></details>
   <label>تصحيح تبيني أتذكره<input data-note maxlength="100" placeholder="مثلاً ناديني فيصل"></label>
   <button data-remember>حفظ التصحيح</button><div data-list></div>
-  <button data-forget>نسيان التخصيص المحلي والمناسبات</button><p role="status" data-notice></p>`;
+  <button data-forget>مسح التفضيلات والذكريات والمناسبات المحلية</button><p role="status" data-notice></p>`;
   dialog.querySelector("section").append(profile);
   const field=s=>profile.querySelector("[data-"+s+"]");
   const badge=document.createElement("div");badge.id="bellaPause50";badge.hidden=true;bar.before(badge);
@@ -296,7 +296,7 @@ function react50(state,text,now,enabled=true){
   }
   function showPlan(s){
     const active=plusActive(membership,day());
-    field("member").textContent=active?"Plus · سارية لغاية "+membership.expires+" بتوقيت الكويت":membership===null?"جاري التحقق من الباقة…":membership===false?"تعذّر التحقق من الباقة":"الباقة المجانية";
+    field("member").textContent=active?"Plus · سارية لغاية "+membership.expires+" بتوقيت الكويت":membership===null?"نتحقّق من باقتك…":membership===false?"تعذّر التحقق من الباقة":"الباقة المجانية";
     field("tone").disabled=!active;
     field("tone").value=active&&tones.has(s.tone)?s.tone:"";
   }
@@ -354,14 +354,14 @@ function react50(state,text,now,enabled=true){
         if(!desc||desc.length>96)return;
         const until=prompt("آخر يوم YYYY-MM-DD أو اتركه فاضي",fact.until||"");
         if(until===null)return;
-        if(until&&(!/^\d{4}-\d\d-\d\d$/.test(until)||until<day()||!Number.isFinite(Date.parse(until))||new Date(until).toISOString().slice(0,10)!==until)){field("notice").textContent="تاريخ غير صالح";return;}
+        if(until&&(!/^\d{4}-\d\d-\d\d$/.test(until)||until<day()||!Number.isFinite(Date.parse(until))||new Date(until).toISOString().slice(0,10)!==until)){field("notice").textContent="تأكّد من صحة التاريخ.";return;}
         Object.assign(fact,{desc,until});save50();show50();
       });
       button(row,"حذف",()=>{if(state()!==s)return;s.facts=s.facts.filter(x=>x!==fact);save50();show50();});
     }
     if(s.feedback){
       write(list,"أسلوب تعلمته من تقييمك · "+s.feedback);
-      button(list,"نسيان التقييم",()=>{delete s.feedback;save50();show50();});
+      button(list,"نسيان التقييم",()=>{delete s.feedback;delete s.detail;save50();show50();});
     }
     for(const kind of ["events","notes","shared"]){
       s[kind].forEach((item,i)=>{
@@ -382,7 +382,7 @@ function react50(state,text,now,enabled=true){
   field("adapt").onchange=()=>{const s=state();if(!s)return;s.adapt=field("adapt").checked;if(!s.adapt){s.topics={};s.shared=[];delete s.feedback;s.events=s.events.filter(e=>!e.auto);delete s.detail;}save50();show50();};
   field("add").onclick=()=>{
     const s=state(),name=field("event").value.trim(),date=field("date").value;
-    if(!s||!date||!name||s.events.length>=12){field("notice").textContent="اكتب الاسم والتاريخ. الحد ١٢ مناسبة.";return;}
+    if(!s||!date||!name||s.events.length>=12||s.events.some(e=>e.name===name&&e.date===date)){field("notice").textContent="تأكد من الاسم والتاريخ وعدم تكرار المناسبة. الحد ١٢ مناسبة.";return;}
     s.events.push({name,date});s.events.sort((a,b)=>a.date.localeCompare(b.date));
     field("event").value=field("date").value="";field("notice").textContent="";save50();show50();
   };
@@ -429,7 +429,7 @@ function react50(state,text,now,enabled=true){
     }
     if(window.BellaVoice?.calling)return;
     e.asked=true;s.lastFollow=day();save50();
-    window.addMsg("بشرني، شلون كان موضوع «"+e.name+"» أمس؟","bot");
+    window.addMsg("بشّرني، شصار بخصوص «"+e.name+"» أمس؟","bot");
   }
   field("follow").onchange=()=>{
     const s=state();if(!s)return;
@@ -452,7 +452,7 @@ function react50(state,text,now,enabled=true){
   setInterval(followUp60,60000);
   function observe50(text){
     const s=state();if(!s)return null;
-    if(/^(انس[ي]? كل شي|امسح[ي]? الذاكر[هة])/.test(text))forget();
+    if(/^(?:انسي? كل شي[ء]?|امسحي? (?:ذاكرتج|الذاكر[هة]))[.!؟]*$/.test(norm(text).trim()))forget();
     const result=react50(s,text,Date.now(),remoteTemper&&s.temper!==false);
     if(!result && s.adapt && settings().scope==="auto"){
       remember60(s,text);

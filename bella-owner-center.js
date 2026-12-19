@@ -264,7 +264,7 @@
       if (errorHost) {
         errorHost.hidden = false;
         errorHost.textContent = error?.status === 403 || String(error?.message || "").includes("owner access")
-          ? "تم رفض الوصول. سجل دخول بحساب المالك."
+          ? "تم رفض الوصول. سجّل دخولك بحساب المالك."
           : "تعذر تحميل إحصائيات المالك الحين. جرّب تحديث اللوحة.";
       }
     } finally {
@@ -282,7 +282,7 @@
     <button type="button" data-control>تعديل الشخصية والمميزات</button>
     <p>النشطون حسابات مسجلة فتحت بيلا آخر دقيقتين. التقدير للطلبات المقبولة من نسخة V50 منذ إعداد التكلفة، ولا يمثّل فاتورة المزوّد.</p>
     <details data-config71><summary>الشخصية والمرفقات</summary>
-    <p>الدرجة من ٠ إلى ٣. رفعها يزيد حضور الأسلوب بالسوالف العادية.</p>
+    <p>اختر درجة المزح والدفا من ٠ إلى ٣. كل ما زادت الدرجة، يبان الأسلوب أكثر بالسوالف.</p>
     <label>المزح<input type="range" min="0" max="3" data-humor></label>
     <label>الدفا<input type="range" min="0" max="3" data-warmth></label>
     <label><input type="checkbox" data-uploads> تحليل الصور والملفات للمسجلين</label>
@@ -321,7 +321,7 @@
         if(cfg?.starts==null)throw Error("owner");
         for(const key of ["humor","warmth"])get(key).value=cfg[key];
         get("uploads").checked=cfg.uploads;demo71();btn.disabled=false;
-        status.textContent=(save?"تم الحفظ · ":"")+"الصوت والمكالمات متوقفة";
+        status.textContent=(save?"تم الحفظ · ":"")+"الصوت والمكالمات متوقّفة";
       }catch{status.textContent="تعذر تحميل الإعدادات. سكّر القسم وافتحه للتحديث.";}
     }
     get("config71").ontoggle=()=>{if(get("config71").open)configure71(false);};
@@ -363,7 +363,7 @@
     }
     async function call(action="read",payload={}){
       if(busy)return false;
-      busy=true; get("status").textContent="جاري التحديث…";
+      busy=true; get("status").textContent="نحدّث البيانات…";
       try{
         const result=await rpc("bella_owner_business_v50",{p_action:action,p_data:payload});
         if(!result?.settings)throw Error("missing");

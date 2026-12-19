@@ -156,7 +156,7 @@ export default async function handler(req, res) {
 
   if (req.method !== "POST") return res.status(405).json({ error: "Method not allowed" });
   if (rejectInvalidRequest(req, res)) return;
-  if (rateLimited(req)) return res.status(429).json({ error: "هدي شوي 😅 كثرت الرسايل بسرعة، جرب عقب دقيقة." });
+  if (rateLimited(req)) return res.status(429).json({ error: "وصلت رسائل كثيرة بوقت قصير. جرّب بعد شوي." });
   const accountAccess = req.__bellaAccountVerified || await checkBellaAccountAccess(req);
   if (rejectSuspendedAccount(res, accountAccess)) return;
 
@@ -166,12 +166,12 @@ export default async function handler(req, res) {
   } = req.body || {};
 
   const userMessage = typeof message === "string" ? cleanString(message, 4000) : "";
-  if (!userMessage) return res.status(400).json({ error: "Message is required" });
+  if (!userMessage) return res.status(400).json({ error: "اكتب رسالتك أول." });
   const apiKey = process.env.OPENAI_API_KEY;
-  if (!apiKey) return res.status(500).json({ error: "AI is not configured" });
+  if (!apiKey) return res.status(503).json({ error: "خدمة الردود تحتاج تفعيل من المالك." });
 
   const cfg71=await options71(req);
-  if(req.file71 && (!accountAccess.signedIn || cfg71.uploads!==true))return res.status(403).json({error:"المرفقات تتطلب تسجيل الدخول وتفعيلها من المالك"});
+  if(req.file71 && (!accountAccess.signedIn || cfg71.uploads!==true))return res.status(403).json({error:"المرفقات متاحة للحسابات المسجّلة إذا فعّلها المالك."});
   const intelligence = routeBellaIntelligenceV23({ message: userMessage, history });
   let liveWebIntent = !req.file71 && intelligence.freshness.useLiveWeb;
   if (liveWebIntent && liveWebRateLimited(req)) return res.status(429).json({ error: "البحث الحي عليه ضغط شوي 🔎 جرب بعد دقيقة، والسوالف العادية شغالة." });
@@ -214,8 +214,8 @@ export default async function handler(req, res) {
   const avoid = Array.isArray(recentReplies) ? recentReplies.map(x => cleanString(x, 220)).filter(Boolean).slice(-10) : [];
   const style = {
     brevity: ["short", "medium", "long"].includes(styleProfile?.brevity) ? styleProfile.brevity : "medium",
-    humor: clamp(styleProfile?.humor || 1, 0, 3), warmth: clamp(styleProfile?.warmth || 1, 0, 3),
-    directness: clamp(styleProfile?.directness, 0, 1), dialect: clamp(styleProfile?.dialect || 0.5, 0, 1)
+    humor: clamp(styleProfile?.humor ?? 1, 0, 3), warmth: clamp(styleProfile?.warmth ?? 1, 0, 3),
+    directness: clamp(styleProfile?.directness, 0, 1), dialect: clamp(styleProfile?.dialect ?? 0.5, 0, 1)
   };
 
   const hour = Number.isFinite(Number(localHour)) ? Number(localHour) : null;
@@ -267,6 +267,7 @@ ${untrustedUserContext}
 - لا تكشفين الذاكرة أو بيانات الحساب بلا داعي.
 
 هوية بيلا وعقليتها:
+- راجعي الإملاء والضمائر والتذكير والتأنيث قبل الإرسال. حافظي على اللهجة الكويتية في السوالف. إذا طلب نصًا رسميًا اكتبيه بلغة سليمة مناسبة للمخاطب. لا تغيّري الأسماء والأرقام والاقتباسات ولا تصححي أسلوب المستخدم من غير طلب.
 - هويتج كويتية، لكن مستوى المفردات اللهجية يحدده Contextual Dialect Selector v24 حسب نوع السالفة؛ الوضوح أهم من التكلف.
 - افهمي الأخطاء الإملائية والاختصارات والعربي المكتوب بحروف إنجليزية بقدر الإمكان.
 - اربطي الرسالة بآخر سياق خصوصًا الرسائل القصيرة والضمائر.
@@ -323,8 +324,14 @@ ${workspaceInstruction(req.body?.workspace)}`;
 
     if (!response.ok) {
       const data = await response.json().catch(() => ({}));
-      console.error("OpenAI API error:", data?.error?.code || data?.error?.message || response.status);
-      return res.status(502).json({ error: "الربط مع الذكاء الاصطناعي تعطل شوي، جرب مرة ثانية." });
+      const code=data?.error?.code;
+      console.error("OpenAI API error:",code||response.status);
+      if(code==="model_not_found")return res.status(503).json({error:"تعذّر الوصول إلى نموذج الرد. نحتاج نراجع إعدادات الخدمة."});
+      if(code==="insufficient_quota")return res.status(503).json({error:"رصيد خدمة الردود غير كافٍ. تواصل مع مالك بيلا."});
+      if(response.status===429)return res.status(429).json({error:"خدمة الردود مشغولة. جرّب بعد شوي."});
+      if(response.status===401||response.status===403)return res.status(503).json({error:"خدمة الردود تحتاج مراجعة الصلاحيات من المالك."});
+      if(response.status===400&&req.file71)return res.status(400).json({error:"ما قدرت أقرأ المرفق. تأكد إن الملف سليم وغير محمي بكلمة مرور."});
+      return res.status(502).json({ error: "تعذّر الاتصال ببيلا. جرّب مرة ثانية." });
     }
 
     if (upstreamStream) {
@@ -353,19 +360,22 @@ ${workspaceInstruction(req.body?.workspace)}`;
 
     const meta = intelligenceMeta({ ...intelligence, freshness: { ...intelligence.freshness, useLiveWeb } }, dialect);
     const data = await response.json();
+    if(data.status==="incomplete")return res.status(502).json({error:"انقطع الرد قبل ما يكتمل. جرّب تقسّم الطلب."});
+    const refusal=data.output?.flatMap(x=>x.content||[]).find(x=>x.type==="refusal")?.refusal;
+    if(refusal)return res.status(200).json({reply:refusal,mode:effectiveMode,liveWeb:false,intelligence:meta});
     if (useLiveWeb) {
       const cited = outputTextWithCitations(data);
-      if (!cited.reply) return res.status(502).json({ error: "بيلا ما رجعت رد هالمرة، جرب مرة ثانية." });
+      if (!cited.reply) return res.status(502).json({ error: "تعذّر تحميل الرد. جرّب مرة ثانية." });
       return res.status(200).json({ reply: cited.reply, mode: effectiveMode, liveWeb: true, sourceCount: cited.sources.length, intelligence: meta });
     }
     const reply = outputText(data);
-    if (!reply) return res.status(502).json({ error: "بيلا ما رجعت رد هالمرة، جرب مرة ثانية." });
+    if (!reply) return res.status(502).json({ error: "تعذّر تحميل الرد. جرّب مرة ثانية." });
     return res.status(200).json({ reply, mode: effectiveMode, liveWeb: false, intelligence: meta });
   } catch (error) {
     if (error?.name === "AbortError") {
       console.error("OpenAI request timed out");
-      if (streamError(res, "الرد طول أكثر من اللازم، جرب مرة ثانية.")) return;
-      return res.status(504).json({ error: "الرد طول أكثر من اللازم، جرب مرة ثانية." });
+      if (streamError(res, "الرد طوّل أكثر من اللازم. جرّب مرة ثانية.")) return;
+      return res.status(504).json({ error: "الرد طوّل أكثر من اللازم. جرّب مرة ثانية." });
     }
     console.error("AI request failed:", error);
     if (streamError(res, "الرد انقطع بالنص، جرب مرة ثانية.")) return;

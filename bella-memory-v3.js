@@ -55,7 +55,7 @@
 
   function explicitRemember(message) {
     const raw = clean(message, 220);
-    const match = raw.match(/(?:تذكري|احفظي|حفظي|لا تنسين)\s+(?:ان|إن|اني|إني)?\s*(.{3,140})/i);
+    const match = raw.match(/^(?:تذكري|احفظي|حفظي|لا تنسين)\s+(?:[اإأ]ني?\s+)?(.{3,140})/i);
     if (!match) return "";
     const fact = clean(match[1], 140);
     return isSafe(fact) ? fact : "";

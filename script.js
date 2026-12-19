@@ -127,13 +127,10 @@ function cleanName(text) {
 }
 
 function detectName(msg) {
-  if (has(msg, ["اسمي", "أنا ", "انا ", "يدلعوني", "نادوني", "ينادوني"])) {
-    const name = cleanName(msg);
-    if (name) {
-      s.userName = name;
-      save();
-      return `تشرفنا يا ${s.userName} 😌 من الحين بناديك باسمك.`;
-    }
+  const match=msg.trim().match(/^(?:[اأ]سمي(?: هو)?|ناديني|ينادوني|يدلعوني)\s+([\p{L}]{2,18})[.!]*$/u);
+  if(match&&!/^(?:شنو|ايش|غلط|صح|منو|مو)$/.test(match[1])){
+    s.userName=match[1];save();
+    return "تشرفنا يا "+s.userName+" 😌";
   }
   return null;
 }
@@ -943,77 +940,18 @@ function getReply(text) {
   const nameReply = detectName(msg);
   if (nameReply) return nameReply;
 
-  if (has(msg, ["رادار اجتماعي", "الرادار الاجتماعي", "منو اونلاين", "اونلاين", "كم واحد موجود", "كم واحد داش"])) return socialRadarReply();
-
-  const angryBlock = angryServiceBlock(msg);
-  if (angryBlock) return angryBlock;
-
-  if (has(msg, ["شنو بالصندوق", "لعبة الصندوق", "الصندوق"])) {
-    startBoxGame();
-    return "";
-  }
-
-  if (has(msg, ["كمل المثل", "كمّل المثل", "اكمل المثل", "لعبة المثل"])) {
-    startProverbGame();
-    return "";
-  }
-
-  const fazaa = fazaaReply(msg);
-  if (fazaa) return fazaa;
-
-  if (has(msg, ["الكويت"])) {
-    kuwaitFx();
-    s.xp += 50;
-    return "🇰🇼 الكويت تاج الراس… خذ 50 XP هدية وطنية!";
-  }
-
-  if (has(msg, ["عطني عيدية", "عيدية"])) {
-    s.xp += 500;
-    return "عيديتك وصلت 🎁 +500 XP… بس لا تقول حق أحد.";
-  }
-
-  if (has(msg, ["حكمة اليوم", "حكمه اليوم", "مثل", "امثال"])) return random(wisdoms);
-
-  if (has(msg, ["اهديچ وردة", "اهديك وردة", "وردة"])) {
-    giveGift("rose");
-    return "";
-  }
-
-  if (has(msg, ["اهديچ ككاو", "اهديك ككاو", "ككاو"])) {
-    giveGift("choco");
-    return "";
-  }
-
-  if (has(msg, ["غير هالقهوة", "غير القهوة", "غير هالقهوه", "غير القهوه", "غير هالقز", "غير القز"])) {
-    return coffeeRadar(lastRadarType === "walking" ? "قز" : "قهوة");
-  }
-
-  if (has(msg, ["ابي اتقهوى", "ابي قهوة", "ابي قهوه", "نبي قهوة", "نبي قهوه", "بتقهوى", "بقهوى", "قهوة وين", "قهوه وين", "وين قهوة", "وين قهوه", "كافيه", "كوفي", "رادار القز", "وين نقز", "نقز وين", "مكان قهوة", "مكان قهوه", "مكان كوفي", "مكان كافيه", "نتمشى وين", "تمشي وين", "مكان تمشي", "مكان بحر", "قهوة هادية"])) {
-    return coffeeRadar(msg);
-  }
-
-  if (has(msg, ["سوالف اول", "سوالف أول", "يدتي", "القديمة", "قديم"])) {
-    s.theme = "theme-gold";
-    applyTheme();
-    save();
-    return "يا وليدي… فعلنا جو سوالف أول. اسألني عن شي قديم وأنا أعطيك من سوالف يدتي.";
-  }
-
-  if (has(msg, ["غثيت", "اغث", "غث", "طفشت", "كررت"])) {
-    s.moodMeter -= 2;
-    if (s.moodMeter <= -6) {
-      s.moodMeter = 0;
-      save();
-      setTimeout(fakeBan, 500);
-      return "بس خلاص 😡 وصلتني مرحلة الخطر!";
-    }
-  }
-
-  if (has(msg, ["ذوق", "مشكورة", "تسلمين", "كفو", "حلو كلامج"])) s.moodMeter += 1;
-
-  const dict = dictionaryReply(msg);
-  if (dict) return addNameFlavor(dict);
-
+  // Only an explicit command should start a game or spend points.
+  const action=msg.replace(/[أإآ]/g,"ا").replace(/ة/g,"ه").replace(/[؟?!.,،ّ]/g,"").replace(/\s+/g," ").trim();
+  if (["شنو بالصندوق","لعبه الصندوق","الصندوق"].includes(action)){ startBoxGame(); return ""; }
+  if (["كمل المثل","اكمل المثل","لعبه المثل"].includes(action)){ startProverbGame(); return ""; }
+  if (["حكمه اليوم","مثل","امثال"].includes(action))return random(wisdoms);
+  if (["اهديچ ورده","اهديك ورده","ورده"].includes(action)){ giveGift("rose");return ""; }
+  if (["اهديچ ككاو","اهديك ككاو","ككاو"].includes(action)){ giveGift("choco");return ""; }
+  if (action==="الكويت"){kuwaitFx();s.xp+=50;return "🇰🇼 الكويت تاج الراس! لك ٥٠ نقطة هدية.";}
+  if (["عطني عيديه","عيديه"].includes(action)){s.xp+=500;return "عيديتك وصلت 🎁 ٥٠٠ نقطة!";}
+  if (/^غير (?:هال|ال)(?:قهوه|قز)$/.test(action))return coffeeRadar(lastRadarType==="walking"?"قز":"قهوة");
+  if (["ابي اتقهوى","ابي قهوه","نبي قهوه","وين قهوه","رادار القز","وين نقز","قهوه هاديه"].includes(action))return coffeeRadar(msg);
+  if (action==="سوالف اول"){s.theme="theme-gold";applyTheme();save();return "فعّلنا جو سوالف أول.";}
   // إذا لم يتطابق مع أي رد جاهز، يُرجع null ليتم تحويله للذكاء الاصطناعي
   return null;
 }
