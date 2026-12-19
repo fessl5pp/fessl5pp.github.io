@@ -306,7 +306,8 @@
   }
 
   window.send = async function vNextSend() {
-    if (sending || window.BellaFiles71?.busy) return false;
+    if (sending) return false;
+    if (window.BellaFiles71?.busy) return false;
     const input = document.getElementById("inp");
     const text = (input?.value || "").trim();
     if (!text) return false;

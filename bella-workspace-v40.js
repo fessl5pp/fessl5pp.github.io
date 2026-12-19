@@ -315,7 +315,9 @@ function react50(state,text,now,enabled=true){
       if(!Array.isArray(local.shared))local.shared=[];
       local.topics=local.topics||{};
     }
+    const beforeCount=local.facts?.length;
     local.facts=(Array.isArray(local.facts)?local.facts:[]).filter(x=>x&&typeof x.name==="string"&&typeof x.desc==="string"&&(!x.until||x.until>=day())).slice(0,24);
+    if(beforeCount>local.facts.length)save50();
     return local;
   }
   function save50(){
