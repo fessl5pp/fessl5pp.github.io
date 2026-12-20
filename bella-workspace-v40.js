@@ -310,9 +310,9 @@ function react50(state,text,now,enabled=true,address="auto"){
   const urgent=/طوارئ|طارئ|اسعاف|انتح|اذي نفسي|اموت|اختنق|اتنفس|نزيف|حريق|اغتصاب|استغاث|ساعدني بسرعه|الحقني|خطر|اغمي|جرعه|طبيب|الم صدر|emergency|suicid|self.harm|overdose|911|112|999|danger|can't breathe|kill myself|امسح.*ذاكر|انس[ي]? كل شي/.test(t);
   if(!enabled){state.hits=state.until=state.last=0;return null;}
   if(urgent)return null;
-  const repair=/^(?:يا بيلا |بيلا |انا )?(?:اسف|اسفه|سامحيني|حقج علي|حقك علي|ما قصدت|امزح|اتغشمر)(?: |$)/.test(t);
+  const repair=/^(?:(?:يا )?بيلا )?(?:انا )?(?:اسف|اسفه|سامحيني|حقج علي|حقك علي|ما قصدت|مو قصدي|لا تزعلين|امزح|اتغشمر|كنت اتغشمر|قاعد اتغشمر|كنت اطقطق)(?: |$)/.test(t);
   const playful=/😂|🤣|ههه|اطقطق|امزح|اتغشمر/.test(t);
-  if(repair || /زعلان|متضايق|ضايق خلقي|مو وقت|لا تطقطق|بفضفض/.test(t)){
+  if(repair || /زعلان|متضايق|ضايق خلقي|مالي خلق|ما لي خلق|مو وقت|مو قاعد اتغشمر|اتكلم جد|لا تطقطق|بفضفض/.test(t)){
     state.hits=state.until=state.last=state.jokedAt=0;
     return null;
   }
@@ -482,7 +482,7 @@ function react50(state,text,now,enabled=true,address="auto"){
     for(const k of ["name71","tag75","desc71","until71"])field(k).value="";
     field("info71").textContent=saved?"انحفظت الذكرى":"التغيير لهالصفحة بس.";show50();
   };
-  field("check73").onclick=()=>{field("preview73").textContent=settings().scope!=="auto"?"السياق الحالي ما يستخدمها.":context50(input.value).slice(0,40).join("\n")||"ماكو تفضيلات أو ذكريات مرتبطة.";};
+  field("check73").onclick=()=>{field("preview73").textContent=settings().scope!=="auto"?"السياق الحالي ما يستخدمها.":context50(input.value,previewHistory76()).slice(0,40).join("\n")||"ماكو تفضيلات أو ذكريات مرتبطة.";};
   field("set73").onclick=()=>{
     const s=state();if(!s)return;
     const from=field("old73").value.trim(),to=field("new73").value.trim();
@@ -642,12 +642,22 @@ function react50(state,text,now,enabled=true,address="auto"){
       const name=[timed[1],timed[2]].filter(Boolean).join(" ").replace(/ يوم$/,"");
       if(!s.events.some(e=>e.name===name&&e.date===date)&&confirm("أضيف «"+name+"» لمناسباتك المحلية بتاريخ "+date+" بتوقيت الكويت؟"))s.events.push({name,date,auto:true});
     }
-    if(s.follow && s.events.length<12 && /(?:عندي|عندي باجر|علي)\s/.test(text) && /باجر|بكره|بكرة/.test(text)){
-      const event=text.match(/اختبار|امتحان|برزنتيشن|مقابلة|مقابله|مباراة|مباراه/);
-      if(!event || /ما عندي|الغى|انلغ|تأجل|تاجل|مو باجر/.test(text))return;
-      const date=new Date(Date.now()+10800000+86400000).toISOString().slice(0,10);
-      if(!s.events.some(e=>e.date===date && e.name.includes(event[0])))s.events.push({name:event[0],date,auto:true});
-    }
+    if(!s.follow||timed||s.events.length>=12)return;
+    const line=text.trim().replace(/\s+/g," ").replace(/[!.]+$/,"");
+    const body=line.match(/^(?:عندي|علي) (.+)$/u)?.[1];
+    if(!body)return;
+    const when=["بعد باجر","عقب باجر","بعد بكرة","بعد بكره","باجر","بكره","بكرة","اليوم"]
+      .find(value=>body.startsWith(value+" ")||body.endsWith(" "+value));
+    if(!when)return;
+    const name=body.startsWith(when+" ")?body.slice(when.length+1):body.slice(0,-when.length-1);
+    if(!/^(?:اختبار|امتحان|برزنتيشن|مقابل[هة]|مبارا[هة])(?: [\p{L}0-9٠-٩ ]{1,32})?$/u.test(name))return;
+    if(/(?:^| )(?:اليوم|باجر|بكره|بكرة|بعد|عقب|يمكن|مو|او|أو|ما|ولا|بس|اذا|إذا|والا|و|ولا|تأجل|تاجل|انلغى|الغى|ملغي|انلغت|الغي|أُلغي|تكنسل|كنسلوه|و(?:اختبار|امتحان|مقابلة|مباراة))(?: |$)/.test(name))return;
+    const offset=when==="اليوم"?0:when.includes(" ")?2:1;
+    const date=new Date(Date.now()+10800000+offset*86400000).toISOString().slice(0,10);
+    const eventKey=v=>v.toLowerCase().replace(/[أإآ]/g,"ا").replace(/ة/g,"ه").replace(/\s/g,"");
+    if(s.events.some(e=>e.date===date&&eventKey(e.name)===eventKey(name)))return;
+    if(typeof confirm==="function"&&!confirm("أضيف «"+name+"» لمناسباتك المحلية بتاريخ "+date+" بتوقيت الكويت؟"))return;
+    s.events.push({name,date,auto:true});
   }
   const chat=document.getElementById("win");
   function followUp60(){
@@ -715,7 +725,15 @@ function react50(state,text,now,enabled=true,address="auto"){
     }
     save50();tick();return result;
   }
-  function pickFacts71(facts,message){
+  function previewHistory76(){
+    if(settings().task!=="auto"||window.BellaFiles71?.pending)return [];
+    return [...box.querySelectorAll(".m")].slice(-2).map(node=>({
+      role:node.classList.contains("user")?"user":"assistant",content:messageBody71(node)
+    }));
+  }
+  function pickFacts71(facts,message,history=[]){
+    const chosen=followName76(facts,message,history);
+    if(chosen)return pickFacts71([chosen],chosen.name);
     const text=" "+key75(message)+" ";
     const has=key=>key&&text.includes(" "+key+" ");
     const matches=[],groups=new Map();
@@ -746,15 +764,30 @@ function react50(state,text,now,enabled=true,address="auto"){
     }
     return matches.sort((a,b)=>b.score-a.score).slice(0,4).map(x=>x.line);
   }
+  function followName76(facts,message,history){
+    const question=history.at(-1),prior=history.at(-2);
+    if(question?.role!=="assistant"||prior?.role!=="user")return;
+    const prompt=" "+key75(question.content)+" ";
+    const clarifying=/(?: تقصد| قصدك | قصدج | اي واحد| اي وحده| اي شخص| منو )/.test(prompt);
+    const answer=key75(message).replace(/^(?:لا |اي )?(?:اقصد |قصدي |اعني )?(?:مال |مالت |اللي في |اللي ب)?/,"");
+    const previous=" "+key75(prior.content)+" ";
+    const candidates=facts.filter(x=>x.kind==="شخص"&&!x.muted75&&x.tag&&previous.includes(" "+key75(x.name)+" ")&&prompt.includes(" "+key75(x.tag)+" "));
+    const selected=candidates.filter(x=>key75(x.tag)===answer);
+    if(selected.length!==1)return;
+    const name=key75(selected[0].name);
+    if(!clarifying&&!(prompt.includes(" "+name+" ")&&/[؟?]/.test(question.content)))return;
+    if(!candidates.some(x=>x!==selected[0]&&key75(x.name)===name))return;
+    return selected[0];
+  }
   function key75(value=""){
     return String(value).toLowerCase().replace(/[أإآ]/g,"ا").replace(/[ة]/g,"ه")
       .replace(/[\u064B-\u065Fـ]/g,"").replace(/[^\p{L}\p{N}]+/gu," ").trim();
   }
-  function context50(message=""){
+  function context50(message="",history=[]){
     const s=state();if(!s)return [];
     const today=day(), tomorrow=new Date(Date.now()+10800000+86400000).toISOString().slice(0,10);
     const yesterday=new Date(Date.now()+10800000-86400000).toISOString().slice(0,10);
-    return [...pickFacts71(s.facts,message),...s.words73.map(x=>"تفضيل لفظي: بدل «"+x.from+"» قولي «"+x.to+"»"),...(s.adapt&&s.feedback?["تفضيل من تقييم سابق: "+s.feedback]:[]),...(plusActive(membership,today)&&tones.has(s.tone)?[tones.get(s.tone)]:[]),...(s.adapt?s.shared.map(x=>"ذوق أو ذكرى مشتركة: "+x):[]),...s.notes.map(x=>"تصحيح مستخدم: "+x),...s.events.filter(x=>x.date>=yesterday&&x.date<=new Date(Date.now()+10800000+6*86400000).toISOString().slice(0,10)).map(x=>
+    return [...pickFacts71(s.facts,message,history),...s.words73.map(x=>"تفضيل لفظي: بدل «"+x.from+"» قولي «"+x.to+"»"),...(s.adapt&&s.feedback?["تفضيل من تقييم سابق: "+s.feedback]:[]),...(plusActive(membership,today)&&tones.has(s.tone)?[tones.get(s.tone)]:[]),...(s.adapt?s.shared.map(x=>"ذوق أو ذكرى مشتركة: "+x):[]),...s.notes.map(x=>"تصحيح مستخدم: "+x),...s.events.filter(x=>x.date>=yesterday&&x.date<=new Date(Date.now()+10800000+6*86400000).toISOString().slice(0,10)).map(x=>
       "مناسبة "+(x.date===today?"اليوم":x.date===tomorrow?"غداً":x.date===yesterday?"أمس":x.date)+" "+x.name),
       ...(s.adapt?interests(s).map(x=>"موضوع متكرر: "+x):[])];
   }
@@ -783,7 +816,7 @@ function react50(state,text,now,enabled=true,address="auto"){
       body={...body,relationshipVector:{...vector,stage}};
     }
     if(workspace.scope==="auto"){
-      const personal=context50(body.message);
+      const personal=context50(body.message,workspace.task==="auto"&&!body.attachment&&Array.isArray(body.history)?body.history:[]);
       if(personal.length)body={...body,personal50:personal};
       const s=state();
       if(s){

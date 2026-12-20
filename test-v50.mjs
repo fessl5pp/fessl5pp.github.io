@@ -150,3 +150,15 @@ assert.match(voice("نفسه بس غيّري اللون"),/تعديل جزئي/)
 assert.match(voice("متأكدة؟"),/بدليل مستقل/);
 assert.match(voice("مالها دخل"),/وين صار الخلط/);
 for(const [line,words] of [["يا فاشلة",/الغلط|الدليل/],["يا سامجة",/النكتة|دمك/],["كلي تبن",/بالعافية|عزيمتك/]])assert.match(react({},line,10).reply,words);
+for(const t of ["يا بيلا، أنا آسف","مو قصدي","كنت أتغشمر","لا تزعلين","كنت أطقطق"]){
+  const paused={until:500,hits:3};
+  assert.equal(react(paused,t,100),null);
+  assert.equal(paused.until,0);
+  assert.match(voice(t),/تقبلي الاعتذار/);
+}
+for(const t of ["انقلعي شمعناتها؟","اذلفي شلون تنقال بالانجليزي؟","سكتي تعتبر سبة؟","يا حمارة قالتها لي"]){
+  assert.doesNotMatch(voice(t),/ردّي على الطرد|الإسكات|حادّة وواثقة/);
+}
+for(const t of ["ما نجحت 😂","مانقبلت","للأسف ما فزت"])assert.match(voice(t),/لا تباركين/);
+assert.match(voice("مو قاعد أتغشمر 😂"),/بجدية/);
+console.log("Bella 76 Kuwaiti repair, quotation and negation passed");

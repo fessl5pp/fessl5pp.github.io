@@ -254,3 +254,33 @@ for(const parse of [dom75.messageText,dom75.cleanNodeText]){
   const clone={querySelectorAll:s=>s==="br"?[{replaceWith:t=>{separator=t}}]:[],get innerText(){return "1. قهوة"+separator+"2. شاي"}};
   assert.equal(parse({cloneNode:()=>clone}),"1. قهوة\n2. شاي");
 }
+
+people75[0].muted75=false;
+const ask76=[{role:"user",content:"تذكرين عيسى؟"},{role:"assistant",content:"تقصد عيسى الجامعة ولا عيسى الدوام؟"}];
+const who76=(text,history=ask76)=>facts75.pickFacts71(people75,text,history).join("");
+for(const t of ["الجامعة","مال الجامعة","اللي بالجامعة","لا، قصدي الجامعة"]){
+  assert.match(who76(t),/خاص١$/);
+  assert.doesNotMatch(who76(t),/خاص٢/);
+}
+assert.match(who76("الدوام"),/خاص٢$/);
+for(const t of ["ما أقصد الجامعة","الجامعة والدوام","شنو الجامعة؟","الجامعة مو الدوام"])assert.equal(who76(t),"");
+assert.equal(who76("الجامعة",[ask76[0],{role:"assistant",content:"شخبار الجامعة والدوام؟"}]),"");
+assert.equal(who76("الجامعة",[{role:"user",content:"شخبارج؟"},ask76[1]]),"");
+people75[0].muted75=true;
+assert.equal(who76("الجامعة"),"");
+const bullet76=[{role:"assistant",content:"جرب هالثلاثة\n- قهوة\n- شاي\n- عصير"}];
+for(const list of [options75,bullet76]){
+  assert.deepEqual(resolveChoice75("قارني بين الأول والأخير",list),{compare:[1,3],turnsBack:1});
+  assert.deepEqual(resolveChoice75("شالفرق بين ٢ و ١؟",list),{compare:[2,1],turnsBack:1});
+  assert.equal(resolveChoice75("قارن الثاني مع الرابع",list).clarify,true);
+  assert.equal(resolveChoice75("قارن الثالث مع الأخير",list).clarify,true);
+  assert.equal(resolveChoice75("قارن الأول مع ديسمبر",list),undefined);
+}
+const events76={follow:true,events:[]};
+for(const t of ["عندي اختبار كهرباء باجر","عندي باجر اختبار كهرباء","عندي اختبار فيزياء باجر","عندي برزنتيشن ET 131 عقب باجر","عندي بعد باجر برزنتيشن ET131","عندي اليوم مباراة","عندي اختبار مو باجر","عندي اختبار تأجل باجر","ما عندي باجر اختبار","عندي امتحان باجر؟","عندي يمكن امتحان باجر"])schedule73.remember60(events76,t);
+assert.deepEqual(events76.events.map(e=>e.name),["اختبار كهرباء","اختبار فيزياء","برزنتيشن ET 131","مباراة"]);
+assert.equal(events76.events[2].date,new Date(Date.now()+10800000+2*86400000).toISOString().slice(0,10));
+schedule73.confirm=()=>false;
+schedule73.remember60(events76,"عندي اختبار عربي باجر");
+assert.equal(events76.events.length,4);
+console.log("Bella 76: disambiguation, list comparisons and Kuwait dates passed");
