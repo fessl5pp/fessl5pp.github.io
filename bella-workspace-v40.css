@@ -80,3 +80,18 @@
 #crop73 button{padding:10px 16px;margin:5px;border:none;border-radius:14px;font:inherit;background:#b9efdc;color:#16272d}
 #line71 button{flex:none}
 #line71 [hidden]{display:none}
+#lab73>button{width:100%;margin-top:10px;color:#c6ffeb}
+#studio74{position:fixed;inset:0;margin:auto;width:min(94vw,560px);max-height:90dvh;padding:18px;overflow:auto;box-sizing:border-box;background:#121727;color:#f4f6ff;border:1px solid #4e5870;border-radius:22px;color-scheme:dark;font:16px/1.65 system-ui;overflow-wrap:anywhere}
+#studio74::backdrop{background:#050914d9}
+#studio74 header{display:flex;justify-content:space-between;align-items:center}
+#studio74 b,#studio74 summary{color:#aff4da}
+#studio74 :is(input,select,button,textarea){box-sizing:border-box;max-width:100%;border-radius:12px;padding:9px 12px;color:inherit;font:inherit;background:#222941;border:1px solid #545f7c;margin:6px 0}
+#studio74 :is(input,select,textarea){width:100%;display:block;accent-color:#85e6c2}
+#studio74 button{cursor:pointer;margin-inline-end:5px}
+#studio74 button:disabled{opacity:.55}
+#studio74 button:hover,#studio74 button[aria-pressed=true],#studio74>select{background:#a5f0d9;color:#172a33}
+#studio74 p{color:#d4dcef;margin:10px 0}
+#studio74 article{padding:12px;background:#1a2136;border-radius:14px;white-space:pre-wrap;margin:10px 0}
+#studio74 article:empty,#studio74 [hidden]{display:none}
+#studio74 canvas{display:block;max-width:100%;height:auto;margin:auto}
+#studio74 [role=status]{color:#ffd6ae}

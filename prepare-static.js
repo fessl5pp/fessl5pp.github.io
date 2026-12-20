@@ -36,6 +36,7 @@ const exactFiles = new Set([
   'bella-workspace-v40.css',
   'bella-workspace-v40.js',
   'bella-live-v71.js',
+  'bella-studio-v74.js',
   ...moduleFiles
 ]);
 
