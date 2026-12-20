@@ -399,16 +399,27 @@
     const save=el.querySelector("button"),status=el.querySelector("p");
     const picker=el.querySelector("select"),date=el.querySelector("input");
     date.min=new Date(Date.now()+10800000).toISOString().slice(0,10);
-    picker.onchange=()=>{date.disabled=picker.value==="Free";};
+    const preview=document.createElement("p"),extend=document.createElement("button");
+    extend.type="button";extend.textContent="زِد ٣٠ يومًا على التاريخ المختار";el.append(extend,preview);
+    let applied="";
+    function describe(){
+      date.disabled=extend.disabled=picker.value==="Free";
+      preview.textContent=date.disabled?"يرجع للمجاني بدون تحصيل.":date.value&&date.checkValidity()?"Plus لغاية "+date.value+" بتوقيت الكويت · "+(1+Math.round((Date.parse(date.value)-Date.parse(date.min))/86400000))+" يوم شامل اليوم":"اختَر تاريخ الانتهاء.";
+    }
+    picker.onchange=date.oninput=describe;
+    extend.onclick=()=>{const base=date.value&&date.checkValidity()?date.value:date.min;date.value=new Date(Date.parse(base)+30*86400000).toISOString().slice(0,10);describe();};
+    describe();
     save.onclick=async()=>{
       const plan=el.querySelector("select").value,expires=el.querySelector("input").value;
-      if(!["Plus","Free"].includes(plan))return;
+      if(!["Plus","Free"].includes(plan)||save.disabled)return;
+      const change=plan==="Free"?"Free":"Plus-"+expires;
+      if(change===applied){status.textContent="طبّقت نفس الاختيار قبل شوي.";return;}
       if(plan==="Plus"&&(!expires||!date.checkValidity())){status.textContent="حدّد تاريخ الانتهاء";return;}
       if(!confirm("تغيير باقة "+row.display_name+" إلى "+plan+" بدون تحصيل؟"))return;
-      save.disabled=true;
-      try{await rpc("bella_owner_business_v50",{p_action:"member",p_data:{uid:row.user_id,plan,expires}});status.textContent="تم تطبيق "+plan;}
+      save.disabled=picker.disabled=date.disabled=extend.disabled=true;
+      try{await rpc("bella_owner_business_v50",{p_action:"member",p_data:{uid:row.user_id,plan,expires}});applied=change;status.textContent="تم تطبيق "+plan;}
       catch{status.textContent="تعذر تأكيد التغيير، راجع التاريخ والصلاحيات";}
-      finally{save.disabled=false;}
+      finally{save.disabled=picker.disabled=false;describe();}
     };
     return el;
   }

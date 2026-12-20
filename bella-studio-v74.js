@@ -145,6 +145,12 @@ function reset(){generation++;cleanup();cleanup=()=>{};body.replaceChildren();no
 function render(){reset();pages[nav.selectedIndex][1]();}
 root.onclose=reset;
 window.addEventListener("pagehide",()=>root.close());
+window.BellaLocal74=Object.freeze({open(question){
+ if(root.open||!scope())return false;
+ nav.selectedIndex=0;root.showModal();render();
+ const ask=body.querySelector("input");if(ask){ask.value=question;ask.focus();}
+ return true;
+}});
 window.addEventListener("storage",e=>{if(root.open&&(!e.key||e.key==="bella_account_session_v1"||e.key.startsWith("bella74:")))root.close();});
 function teach(){
  const owner=scope();if(!owner){note("حدّث الصفحة بعد تغيّر الحساب.");return;}
@@ -154,10 +160,23 @@ function teach(){
  try{const a=JSON.parse(localStorage.getItem(key)||"[]");if(Array.isArray(a))examples=a.filter(x=>typeof x?.q==="string"&&typeof x.a==="string").slice(0,150);}catch{}
  const ask=field("جرّب سؤالًا","input",{maxLength:180,placeholder:"شنو وحدة التيار؟"});
  const result=output();
+ const suggestions=node(body,"div");
+ ask.oninput=()=>{
+   suggestions.replaceChildren();
+   const query=norm(ask.value);
+   if(scope()!==owner||query.length<2)return;
+   for(const x of examples.filter(x=>norm(x.q).includes(query)).slice(0,4))button(suggestions,x.q,()=>{ask.value=x.q;suggestions.replaceChildren();test()});
+ };
  const verify=()=>{if(scope()!==owner){root.close();throw Error("تغيّر الحساب");}};
  const test=()=>{verify();const best=localAnswer(ask.value,examples);result.textContent=!best?"ما لقيت مثال قريب كفاية. علّمني الجواب تحت.":best.ask?"تقصد أي سؤال؟\n"+best.ask.join("\n"):best.answer+"\n\nالمثال الأقرب · "+best.source+"\nتشابه نصّي "+Math.round(best.score*100)+"٪";};
  run("اسأل بدون نت",test);
  const q=field("سؤال للتعلّم","input",{maxLength:180}),a=field("الجواب أو التصحيح","textarea",{maxLength:600,rows:3});
+ run("نقل السؤال لخانة الشات",()=>{
+   verify();const inp=document.getElementById("inp");
+   if(!ask.value.trim()||!confirm("أنقل السؤال فقط إلى مسودة الشات؟ ما ينرسل للسحابة إلا إذا ضغطت إرسال. راجع أي مرفق قبل الإرسال."))return;
+   if(inp.value.trim()&&!confirm("أستبدل المسودة الحالية بالسؤال؟"))return;
+   inp.value=ask.value;root.close();host.close();inp.focus();
+ });
  run("صحّح جوابي",()=>{q.value=ask.value;a.focus();});
  const persist=()=>{verify();try{localStorage.setItem(key,JSON.stringify(examples));}catch{notice.textContent="الحفظ غير متاح. التغييرات تبقى لين تسكّر الأداة.";}draw();result.textContent="";};
  run("احفظ المثال",()=>{
@@ -173,9 +192,32 @@ function teach(){
  });
  run("تنزيل الأمثلة",()=>{verify();save("Bella-examples.json",JSON.stringify(examples,null,2),"application/json")});
  run("مسح الأمثلة",()=>{verify();if(confirm("مسح أمثلة التعلّم المحلية لهذا الحساب؟")){localStorage.removeItem(key);examples=[];draw();result.textContent=q.value=a.value=ask.value="";}});
+ const pack=field("استيراد أمثلة من ملف بيلا","input",{type:"file",accept:".json"});
+ const ticket=generation;
+ pack.onchange=async()=>{
+   const f=pack.files[0];if(!f)return;
+   try{
+     if(f.size>600000)throw Error();
+     const data=JSON.parse(await f.text());if(ticket!==generation)return;verify();
+     if(!Array.isArray(data)||!data.length||data.length>150)throw Error();
+     const updated=new Map(examples.map(x=>[norm(x.q),x]));
+     const conflicts=[];
+     for(const x of data){
+       if(typeof x?.q!=="string"||typeof x?.a!=="string"||!norm(x.q)||!x.a.trim()||x.q.length>180||x.a.length>600)throw Error();
+       const k=norm(x.q);
+       if(updated.has(k)&&updated.get(k).a!==x.a)conflicts.push(x.q);
+       updated.set(k,{q:x.q,a:x.a});
+     }
+     if(updated.size>150)throw Error();
+     if(confirm("المجموع بعد الدمج "+updated.size+" مثال. عدد الإجابات اللي بتتبدّل "+conflicts.length+"\n"+conflicts.slice(0,5).join("\n")+"\nاعتماد؟")){
+       examples=[...updated.values()];persist();
+     }
+   }catch{notice.textContent="راجع تنسيق الملف. الحد ١٥٠ مثالًا بعد الدمج.";}
+   pack.value="";
+ };
  const list=node(body,"details");
  function draw(){
-   list.replaceChildren();node(list,"summary","أمثلتي · "+examples.length);
+   suggestions.replaceChildren();list.replaceChildren();node(list,"summary","أمثلتي · "+examples.length);
    for(const item of examples){
      const r=node(list,"article",item.q+"\n"+item.a);
      button(r,"تعديل",()=>{verify();q.value=item.q;a.value=item.a;a.focus()});
@@ -191,6 +233,7 @@ function documents(){
  const text=field("أو الصق نصًا","textarea",{rows:5,maxLength:50000});
  const query=field("موضوع البحث · اتركه فاضي للتلخيص","input",{maxLength:140});
  const result=output(),version=generation;
+ run("من مسودتي بدون إرسال",()=>{const draft=document.getElementById("inp").value;if(!draft.trim())throw Error("المسودة فاضية.");text.value=draft;});
  run("تحليل محلي",async()=>{
    const chosen=Array.from(files.files);
    if(chosen.length>8||chosen.reduce((t,x)=>t+x.size,0)>300000)throw Error("تجاوزت حد الملفات أو الحجم.");
@@ -333,7 +376,7 @@ function graph(){
      }));
    }
  }
- run("بناء الخريطة",draw);draw();
+ run("بناء الخريطة",draw);run("تنزيل المسارات",()=>save("Bella-graph.txt",text.value));draw();
 }
 
 function practice(){
@@ -432,7 +475,110 @@ function teams(){
  });
  run("النتيجة بالأرقام فقط",()=>{if(totals.length)save("Bella-score.txt",score.textContent)});
 }
-const pages=[["علّمني وجاوبني",teach],["البحث والتلخيص في الملفات",documents],["الجداول والبيانات",numbers],["الألوان والمقارنة وإخفاء التفاصيل",photos],["خريطة الاعتماد بين المهام",graph],["مراجعة حسب الثقة",practice],["جلسة تركيز",focus],["تحدّي اللهجة الكويتية",game],["تقسيم الفرق والنقاط",teams]];
+function writing(){
+ note("تحليل على جهازك. التغييرات تظهر في المعاينة فقط. راجع الأسماء والأرقام قبل النسخ.");
+ const text=field("مسودتك","textarea",{rows:6,maxLength:40000});
+ const before=field("نسخة سابقة للمقارنة · اختياري","textarea",{rows:3,maxLength:40000});
+ const from=field("المصطلح القديم","input",{maxLength:60});
+ const to=field("المصطلح المعتمد","input",{maxLength:60});
+ const preview=field("المعاينة","textarea",{rows:6,readOnly:true});
+ const info=output();
+ function show(value){
+   preview.value=value;
+   const lines=value.split(/\n+/).map(x=>x.trim()).filter(Boolean);
+   const words=value.match(/[\p{N}\p{L}]+/gu)||[],freq=new Map();
+   for(const x of lines){const k=x.split(/\s+/).slice(0,2).join(" ");freq.set(k,(freq.get(k)||0)+1);}
+   const messages=["عدد الكلمات "+words.length+" · الفقرات "+lines.length+" · وقت تقريبي للعرض بسرعة ١١٠ كلمات بالدقيقة "+Math.ceil(words.length/110*60)+" ثانية"];
+   const duplicate=[...freq].filter(x=>x[1]>1).map(x=>x[0]);
+   if(duplicate.length)messages.push("بدايات متكررة · "+duplicate.slice(0,10).join("، "));
+   if(before.value.trim()){
+     const old=new Set(before.value.split(/\n+/).map(x=>x.trim()).filter(Boolean)),current=new Set(lines);
+     const num=s=>digits(s).match(/[0-9]+(?:\.[0-9]+)?/g)?.join("، ")||"—";
+     if(num(value)!==num(before.value))messages.push("الأرقام تغيّرت. قبل · "+num(before.value)+"\nبعد · "+num(value));
+     messages.push("فقرات جديدة أو معدّلة\n"+lines.filter(x=>!old.has(x)).join("\n"),"فقرات سابقة غير مطابقة\n"+[...old].filter(x=>!current.has(x)).join("\n"));
+   }
+   info.textContent=messages.join("\n");
+ }
+ run("قارن وحلّل",()=>show(text.value));
+ run("رتّب المسافات والترقيم",()=>show(text.value.replace(/[ \t]+/g," ").replace(/ +([،؟!.؛])/g,"$1").replace(/([،؛؟])(?=\p{L})/gu,"$1 ").trim()));
+ run("وحّد المصطلح",()=>{if(!from.value.trim()||!to.value.trim())throw Error("حدّد المصطلحين.");show(text.value.split(from.value).join(to.value));});
+ run("أخفِ البريد والأرقام الطويلة",()=>show(text.value.replace(/[^\s@]+@[^\s@]+\.[^\s@]+/g,"[بريد]").replace(/\+?[\d٠-٩](?:[ \-]?[\d٠-٩]){6,}/g,"[رقم]")));
+ run("احذف الفقرات المكررة",()=>show([...new Set(text.value.split(/\n+/).map(x=>x.trim()))].join("\n")));
+ run("تنزيل المعاينة",()=>save("Bella-text.txt",preview.value));
+}
+function accessibility(){
+ const owner=scope();if(!owner)return;
+ const key="bella74:view:"+owner;
+ note("تخصيص شكل المحادثة على هالجهاز. وضع الدراسة يخفي زر الألعاب وأزرار الاقتراحات.");
+ for(const [name,title] of [["large","تكبير الرسائل"],["space","توسيع السطور"],["contrast","تباين عالٍ"],["calm","تقليل الحركة"],["study","وضع الدراسة"],["private","تمويه المحادثة عند مغادرة الصفحة"]]){
+   const el=field(title,"input",{type:"checkbox",checked:document.body.classList.contains("b74-"+name)});
+   el.onchange=()=>{
+     if(owner!==scope())return root.close();
+     document.body.classList.toggle("b74-"+name,el.checked);
+     try{localStorage.setItem(key,Array.from(document.body.classList).filter(x=>x.startsWith("b74-")).join(" "));}catch{notice.textContent="التفضيل مؤقت.";}
+   };
+ }
+}
+function habits(){
+ const id=scope();if(!id)return;
+ note("سجل أسبوعي محلي اختياري. تعديل الأيام ما يمسح باقي الأسبوع. بيانات الزائر مشتركة على المتصفح.");
+ const key="bella74:habits:"+id, name=field("اسم العادة","input",{maxLength:48}),target=field("مرات بالأسبوع","input",{type:"number",min:1,max:7,value:4});
+ const list=output();let entries=[];
+ try{const data=JSON.parse(localStorage.getItem(key)||"[]");if(Array.isArray(data))entries=data.filter(x=>typeof x?.name==="string"&&Array.isArray(x.days)&&Number.isInteger(x.goal)).slice(0,12);}catch{}
+ function commit(){
+   if(id!==scope())return root.close();
+   try{localStorage.setItem(key,JSON.stringify(entries));}catch{notice.textContent="ما انحفظت التغييرات على الجهاز.";}
+   draw();
+ }
+ function draw(){
+   list.replaceChildren();
+   const days=Array.from({length:7},(_,i)=>new Date(Date.now()+10800000-(6-i)*86400000).toISOString().slice(0,10));
+   for(const item of entries){
+     const r=node(list,"article");node(r,"b",item.name);
+     const hit=days.filter(d=>item.days.includes(d)).length;
+     node(r,"p","آخر ٧ أيام · "+hit+" من "+item.goal+"   |   كل الأيام المنجزة "+item.days.length);
+     for(const d of days){
+       const checked=item.days.includes(d);
+       const b=button(r,d===days[6]?"اليوم":d.slice(5),()=>{
+         item.days=checked?item.days.filter(x=>x!==d):[...item.days,d];commit();
+       });
+       b.setAttribute("aria-pressed",String(checked));
+     }
+     button(r,"تعديل الهدف",()=>{const v=prompt("كم يوم بالأسبوع؟",String(item.goal));if(v&&/^[1-7]$/.test(digits(v))){item.goal=+digits(v);commit();}});
+     button(r,"حذف",()=>{if(confirm("حذف العادة وسجلّها؟")){entries=entries.filter(x=>item!==x);commit();}});
+   }
+ }
+ run("إضافة",()=>{if(!name.value.trim()||entries.length>=12||entries.some(x=>norm(x.name)===norm(name.value))||!target.value||!target.checkValidity())throw Error("حدّد اسم مختلف وهدف من ١ إلى ٧. الحد ١٢ عادة.");
+ entries.push({name:name.value.trim(),goal:+target.value,days:[]});name.value="";commit();});
+ run("تنزيل سجلّي",()=>save("Bella-habits.json",JSON.stringify(entries,null,2),"application/json"));draw();
+}
+function tracker(){
+ const el=document.querySelector("#box");
+ note("التصدير يشمل رسائل المحادثة الظاهرة على جهازك فقط. راجع المعاينة قبل حفظ الملف.");
+ const search=field("فلتر بالنص","input",{maxLength:90});
+ const who=field("الطرف","select");["الكل","أنا","بيلا"].forEach(x=>who.add(new Option(x)));
+ const result=field("معاينة قابلة للتعديل","textarea",{rows:9});
+ function draw(){
+   result.value=Array.from(el.querySelectorAll(".m.user,.m.bot")).flatMap(row=>{
+     const me=row.classList.contains("user");
+     if(who.selectedIndex&&who.selectedIndex!==(me?1:2))return [];
+     const clone=row.cloneNode(true);clone.querySelectorAll(".source-row,.bella-error-actions").forEach(x=>x.remove());
+     const value=clone.textContent.trim();
+     if(!value||!norm(value).includes(norm(search.value))||value.startsWith("بيلا تكتب"))return [];
+     return [(me?"أنا · ":"بيلا · ")+value];
+   }).join("\n\n");
+ }
+ search.oninput=who.onchange=draw;
+ run("إخفاء البريد والأرقام الطويلة",()=>{result.value=result.value.replace(/[^\s@]+@[^\s@]+\.[^\s@]+/g,"[بريد]").replace(/\+?[\d٠-٩](?:[ \-]?[\d٠-٩]){6,}/g,"[رقم]");});
+ run("تنزيل النص المعروض",()=>{if(result.value.trim())save("Bella-chat.txt",result.value);});draw();
+}
+window.addEventListener("load",()=>{
+ if(!scope())return;
+ try{for(const name of (localStorage.getItem("bella74:view:"+scope())||"").split(" "))if(/^b74-(large|space|contrast|calm|study|private)$/.test(name))document.body.classList.add(name);}catch{}
+});
+document.addEventListener("visibilitychange",()=>document.body.classList.toggle("b74-away",document.hidden));
+
+const pages=[["علّمني وجاوبني",teach],["البحث والتلخيص في الملفات",documents],["الجداول والبيانات",numbers],["الألوان والمقارنة وإخفاء التفاصيل",photos],["خريطة الاعتماد بين المهام",graph],["مراجعة حسب الثقة",practice],["جلسة تركيز",focus],["الكتابة ومقارنة النسخ",writing],["العادات الأسبوعية",habits],["تنزيل المحادثة",tracker],["تخصيص الشاشة",accessibility],["تحدّي اللهجة الكويتية",game],["تقسيم الفرق والنقاط",teams]];
 for(const [name] of pages)nav.add(new Option(name));
 nav.onchange=render;
 })();

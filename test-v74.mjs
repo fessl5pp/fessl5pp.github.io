@@ -27,3 +27,38 @@ assert.equal(graph.order.length,3);assert.equal(u.affected(graph.adj,"صور").s
 assert.throws(()=>u.network("a>b>a"));
 assert.doesNotMatch(code,/fetch\(|XMLHttpRequest|sendBeacon|AudioContext|innerHTML/);
 console.log("Bella 74 local retrieval, documents, data, pixels and dependencies passed");
+const src=fs.readFileSync("bella-workspace-v40.js","utf8");
+const per={norm:x=>x};
+vm.runInNewContext(src.slice(src.indexOf("function study74"),src.indexOf('field("rule74").closest')),per);
+const pref={study74:"deep",chat74:"short",limit74:"اختبار",joke74:"play"};
+assert.equal(per.choose74(pref,"عندي اختبار","auto"),"deep");
+assert.equal(per.choose74(pref,"هلا","auto"),"short");
+assert.equal(per.joke74(pref,"عندي اختبار"),"calm");
+assert.equal(per.joke74(pref,"هلا"),"play");
+const {workspaceInstruction}=await import("./lib/bella-workspace-v40.js");
+assert.match(workspaceInstruction({scope:"auto",joke:"calm"}),/جدية/);
+assert.doesNotMatch(workspaceInstruction({scope:"single",joke:"calm"}),/جدية/);
+// Simulate page mounting without browser dependencies or a network.
+const dom=[];
+class El{
+ constructor(tag){this.tag=tag;this.children=[];this.style={};this.value="";this.selectedIndex=0;this.classList={contains(){return false}};dom.push(this)}
+ append(...items){this.children.push(...items)}
+ replaceChildren(...items){this.children=items}
+ setAttribute(k,v){this[k]=v}
+ add(item){this.append(item);if(this.children.length===1)this.value=item.value}
+ querySelectorAll(){return []}
+ querySelector(){return new El("stub")}
+ after(){}
+ focus(){}
+ showModal(){this.open=true}
+ close(){this.open=false;this.onclose?.()}
+ getContext(){return {beginPath(){},lineTo(){},stroke(){}}}
+}
+const mockDoc={body:new El("body"),createElement:s=>new El(s),querySelector:t=>t.includes("textarea")?null:new El(t),addEventListener(){}};
+const w={BellaContext:{personalScope:()=>"guest"},addEventListener(){}};
+vm.runInNewContext(code,{document:mockDoc,window:w,Option:class{constructor(name,v){this.value=v??name}},localStorage:{getItem:()=>null},clearInterval});
+const nav=dom.find(x=>x.tag==="select");
+assert.equal(nav.children.length,13);
+for(let i=0;i<nav.children.length;i++){nav.selectedIndex=i;nav.onchange()}
+assert.ok(w.BellaLocal74.open("مثال"));
+console.log("All 13 studio pages mounted in simulated DOM; preferences isolated");
