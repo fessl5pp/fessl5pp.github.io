@@ -57,3 +57,26 @@
 #bw40panel summary,.bo50 summary{cursor:pointer;padding:8px;color:#bceee6}
 @media(max-width:380px){#tools71{font-size:12px;padding-inline:4px;gap:4px}}
 @media(max-height:540px){#tools71,#bw40{padding-block:0}#tools71 button{min-height:32px;padding:5px}.chat-win .mode-panel{display:none}}
+
+#lab73{background:#141827;color:#edefff;position:fixed;inset:0;margin:auto;width:min(92vw,460px);box-sizing:border-box;max-height:88dvh;padding:17px;border-radius:22px;border:1px solid #444962;font:16px/1.6 system-ui;overflow:auto;color-scheme:dark}
+#lab73::backdrop{background:#050714ba}
+#lab73 header{display:flex;justify-content:space-between;align-items:center;font-size:20px}
+#lab73 b{color:#a9f4de}
+#lab73 :is(button,select){border:1px solid #565b73;background:#252a41;color:#fff;font:inherit;border-radius:12px;padding:8px 14px}
+#lab73 select,#lab73 input{width:100%;box-sizing:border-box;margin:6px 0 14px;accent-color:#91e2d0}
+#lab73 label{display:block}
+#lab73 label b{float:left}
+#lab73 output,.circuit73{display:block;white-space:pre-wrap;padding:12px;background:#212944;border-radius:14px;margin-block:8px;overflow-wrap:anywhere}
+#lab73 output{position:sticky;bottom:0;color:#c6ffeb;box-shadow:0 -3px 12px #14182780}
+#lab73 input{min-height:26px}
+#lab73 p{color:#c4c7e0}
+#crop73{position:fixed;inset:0;margin:auto;max-height:90dvh;width:min(92vw,430px);color:#fff;background:#191d32;border:1px solid #55607a;overflow:auto;padding:16px;border-radius:18px;font:15px/1.5 system-ui;box-sizing:border-box}
+#crop73::backdrop{background:#080a16bf}
+#crop73>div{position:relative;width:fit-content;max-width:100%;margin:auto;overflow:hidden}
+#crop73 img{display:block;max-width:100%;max-height:36dvh}
+#crop73 i{position:absolute;box-sizing:border-box;box-shadow:0 0 0 500px #0009;border:2px solid #91f6d9}
+#crop73 label{display:grid;grid-template-columns:85px 1fr;align-items:center;min-height:42px}
+#crop73 input{width:100%;accent-color:#91f6d9}
+#crop73 button{padding:10px 16px;margin:5px;border:none;border-radius:14px;font:inherit;background:#b9efdc;color:#16272d}
+#line71 button{flex:none}
+#line71 [hidden]{display:none}

@@ -18,14 +18,14 @@
   dialog.setAttribute("aria-labelledby","bw40title");
   dialog.innerHTML = `<header><strong id="bw40title"></strong><button type="button" aria-label="إغلاق">×</button></header>
     <section>
-      <label>شلون تبيني أساعدك؟<select name="task"><option value="auto">تلقائي</option><option value="cards">حوّل الدرس لبطاقات</option><option value="interview">ناقشني مثل الدكتور</option><option value="english">صحّح إنجليزيتي</option><option value="teach">اشرح لي</option><option value="quiz">اختبرني</option><option value="translate">ترجم لي</option><option value="plan">رتّب لي خطة</option><option value="debug">حل مشكلة</option></select></label>
+      <label>شلون تبيني أساعدك؟<select name="task"><option value="auto">تلقائي</option><option value="cards">حوّل الدرس لبطاقات</option><option value="interview">ناقشني مثل الدكتور</option><option value="english">صحّح إنجليزيتي</option><option value="teach">اشرح لي</option><option value="quiz">اختبرني</option><option value="translate">ترجم لي</option><option value="plan">رتّب لي خطة</option><option value="compare">قارني الحلول ودقّقي</option><option value="scenario">شنو يصير لو؟</option><option value="listen">بس بفضفض</option><option value="verify">راجعي الجواب والقيود</option><option value="debug">حل مشكلة</option></select></label>
       <label>طول الرد<select name="length"><option value="auto">حسب السؤال</option><option value="short">مختصر</option><option value="deep">مفصل</option></select></label>
       <label>سياق الرد<select name="scope"><option value="auto">السياق المعتاد</option><option value="recent">آخر ٦ رسائل متاحة بلا استرجاع ذكريات</option><option value="single">الرسالة الحالية فقط بلا استرجاع ذكريات</option></select></label>
       <p>الخيارات تخص ردود الذكاء الاصطناعي بهالصفحة. تقليل السياق ما يمسح السجل ولا يوقف الحفظ. للاختبار المتتابع اختر سياق يشمل الرسائل السابقة.</p>
       <button data-reset>رجّع التلقائي</button><button data-done>تم</button>
     </section>
     <section><div data-filter><button data-who="all" aria-pressed="true">الكل</button><button data-who="user">رسايلي</button><button data-who="bot">بيلا</button><button data-who="star">المفضلة</button></div><input type="search" aria-label="بحث في المحادثة" placeholder="دور على كلمة بالمحادثة"><p role="status"></p><div data-results></div></section>
-    <section><div data-intro><b>مذاكرة واختبار</b><p>اكتب سؤال | جواب بكل سطر، أو اختر «حوّل الدرس لبطاقات» من أسلوب الرد وأرسل درسك. راجع الأجوبة قبل الاختبار.</p><p>البطاقات والمفضلة مؤقتة بهالصفحة. نزّل البطاقات إذا تبي تستخدمها بعدين.</p></div>
+    <section><div data-intro><b>مذاكرة واختبار</b><label><input style="display:inline;width:auto" type="checkbox" data-adaptive73> اختبار متكيّف · خيارين عقب الغلط وكتابة من الذاكرة عقب ٣ إجابات صح</label><p>اكتب سؤال | جواب بكل سطر، أو اختر «حوّل الدرس لبطاقات» من أسلوب الرد وأرسل درسك. راجع الأجوبة قبل الاختبار.</p><p>البطاقات والمفضلة مؤقتة بهالصفحة. نزّل البطاقات إذا تبي تستخدمها بعدين.</p></div>
       <textarea maxlength="16000" rows="5" aria-label="بطاقات المراجعة" placeholder="وحدة المقاومة | أوم&#10;وحدة القدرة | واط"></textarea>
       <div data-tools><button data-import>من آخر رد فيه بطاقات</button><button data-example>جرّب مثال كهرباء</button><label class="bw-file">فتح ملف TXT<input data-file type="file" accept=".txt,text/plain"></label><button data-save>تنزيل TXT</button></div>
       <button data-quiz>اختبرني بـ ٤ خيارات</button><button data-start>ابدأ المراجعة</button><p data-score role="status"></p><progress hidden aria-label="تقدم المراجعة"></progress><div data-card></div><div data-summary></div><button hidden data-edit>ارجع للتعديل</button><button data-clear>مسح البطاقات</button>
@@ -56,6 +56,7 @@
     for(const b of q("[data-filter]").children)b.setAttribute("aria-pressed",String(b.dataset.who===who));
     find();
   };
+  const origins73=new WeakMap();
   function find() {
     const term = norm(search.value.trim());
     results.replaceChildren();
@@ -77,7 +78,17 @@
             save50();q("[data-results]").previousElementSibling.textContent="حفظت تقييمك · "+style;
           });
         }
-      }else button(row,"عدّل قبل الإرسال",()=>{input.value=content.slice(0,4000);dialog.close();input.focus();});
+      }else {
+        button(row,"احفظ كذكرى",()=>{
+          const s=state();if(!s||s.facts.length>=24||content.length>96){q("[data-results]").previousElementSibling.textContent="الحد ٢٤ ذكرى و٩٦ حرفًا للرسالة. تقدر تختصرها من ذاكرتي.";return;}
+          const name=prompt("عنوان الذكرى المحلية اللي تبي بيلا تستخدمها مع أسئلتك المرتبطة فيها")?.trim();
+          if(!name||state()!==s)return;
+          if(name.length>34||s.facts.some(x=>norm(x.name)===norm(name))){q("[data-results]").previousElementSibling.textContent="اختَر عنوانًا مختلفًا لغاية ٣٤ حرفًا.";return;}
+          const fact={kind:"رسالة",name,desc:content,created:day()};
+          s.facts.unshift(fact);origins73.set(fact,hit);save50();q("[data-results]").previousElementSibling.textContent="انضافت للذاكرة المحلية.";
+        });
+        button(row,"عدّل قبل الإرسال",()=>{input.value=content.slice(0,4000);dialog.close();input.focus();});
+      }
       button(row,"انتقل",()=>{dialog.close();hit.scrollIntoView({block:"center"});hit.animate([{outline:"2px solid #67e8f9"},{outline:"2px solid transparent"}],1200);});
       button(row,"اقتبس",()=>{
         const next="«"+content+"» "+input.value;
@@ -136,6 +147,9 @@
   function write(parent,text){
     const p=document.createElement("p"); p.dir="auto"; p.textContent=text; parent.append(p);return p;
   }
+  function difficulty73(streak,failed){
+    return failed?2:streak>=3?0:4;
+  }
   function ask(){
     card.replaceChildren();
     if(position===round.length){
@@ -155,9 +169,20 @@
     score.textContent="السؤال "+(position+1)+" من "+round.length+" · صح "+correct+" · متتالية "+run;
     write(card,row[0]);
     const other=[...new Set(bank.map(x=>x[1]))].filter(x=>x!==solution);
-    const options=shuffle([solution,...shuffle(other).slice(0,3)]);
+    const size=q("[data-adaptive73]").checked?difficulty73(run,missed.at(-1)?.row===round[position-1]&&position>0):4;
+    const options=size?shuffle([solution,...shuffle(other).slice(0,size-1)]):[solution];
     const group=document.createElement("div");group.className="bw-options";card.append(group);
     let answered=false;
+    if(!size){
+      const answer=document.createElement("input");answer.placeholder="ثلاث صح ورا بعض! اكتب الجواب من ذاكرتك";answer.setAttribute("aria-label","إجابتك");group.append(answer);
+      button(group,"تحقّق",()=>{
+        if(answered||!answer.value.trim())return;
+        answered=true;answer.disabled=true;
+        if(key(answer.value)===solution || (/^[\u0600-\u06ff ]+$/.test(solution)&&norm(key(answer.value))===norm(solution))){correct++;run++;best=Math.max(best,run);score.textContent="صح عليك!";}
+        else{run=0;missed.push({row,answer:answer.value});score.textContent="الجواب الصحيح «"+solution+"»";}
+        progress.value=position+1;button(card,"متابعة",()=>{position++;ask();});
+      });return;
+    }
     options.forEach((value,i)=>{
       button(group,"ABCD"[i]+" · "+value,()=>{
         if(answered)return;
@@ -303,6 +328,12 @@ function react50(state,text,now,enabled=true,address="auto"){
   <label>احتفظي بالذكرى لغاية<input type="date" data-until71></label>
   <button data-save71>حفظ أو تحديث بالاسم</button>
   <p data-info71 role="status"></p></details>
+  <details><summary>قاموسي الكويتي</summary>
+  <p>تفضيلاتك على هالجهاز. تنرسل مع السياق المعتاد فقط. على جهاز مشترك، قاموس الزائر مشترك.</p>
+  <label>بدل<input data-old73 maxlength="24" placeholder="اخرسي"></label>
+  <label>قولي<input data-new73 maxlength="24" placeholder="سكتي"></label>
+  <button data-set73>احفظي الكلمة</button><div data-words73></div></details>
+  <details><summary>شنو راح تتذكّرين؟</summary><p>معاينة التفضيلات والذكريات المحلية المرتبطة بالنص في خانة الكتابة. السجل والذاكرة السحابية منفصلين.</p><button data-check73>معاينة</button><p data-preview73></p></details>
   <label>تصحيح تبيني أتذكره<input data-note maxlength="100" placeholder="مثلاً ناديني فيصل"></label>
   <button data-remember>حفظ التصحيح</button><div data-list></div>
   <button data-forget>مسح التفضيلات والذكريات والمناسبات المحلية</button><p role="status" data-notice></p>`;
@@ -326,6 +357,16 @@ function react50(state,text,now,enabled=true,address="auto"){
     const s=state();if(!s||!plusActive(membership,day()))return;
     s.tone=field("tone").value;save50();
   };
+  function pair73(from,to){
+    const valid=x=>typeof x==="string"&&/^[\p{L}\p{M} ]{1,24}$/u.test(x)&&/\p{L}/u.test(x);
+    return valid(from)&&valid(to)&&norm(from)!==norm(to);
+  }
+  function update73(s,from,to){
+    if(!pair73(from,to))return false;
+    const rest=s.words73.filter(x=>norm(x.from)!==norm(from));
+    if(rest.length>=12||rest.some(x=>norm(x.to)===norm(from)||norm(x.from)===norm(to)))return false;
+    s.words73=[{from,to},...rest];return true;
+  }
   function state(){
     const scope=window.BellaContext?.personalScope?.();
     if(!scope)return null;
@@ -335,6 +376,7 @@ function react50(state,text,now,enabled=true,address="auto"){
       if(!Array.isArray(local.events))local.events=[];
       if(!Array.isArray(local.notes))local.notes=[];
       if(!Array.isArray(local.shared))local.shared=[];
+      local.words73=(Array.isArray(local.words73)?local.words73:[]).filter(x=>pair73(x?.from,x?.to)).slice(0,12);
       local.topics=local.topics||{};
     }
     const beforeCount=local.facts?.length;
@@ -357,9 +399,23 @@ function react50(state,text,now,enabled=true,address="auto"){
     for(const k of ["name71","desc71","until71"])field(k).value="";
     field("info71").textContent="انحفظت الذكرى";show50();
   };
+  field("check73").onclick=()=>{field("preview73").textContent=settings().scope!=="auto"?"السياق الحالي ما يستخدمها.":context50(input.value).slice(0,40).join("\n")||"ماكو تفضيلات أو ذكريات مرتبطة.";};
+  field("set73").onclick=()=>{
+    const s=state();if(!s)return;
+    const from=field("old73").value.trim(),to=field("new73").value.trim();
+    if(!update73(s,from,to)){field("notice").textContent="اكتب عبارتين مختلفتين بالحروف، بدون تعارض مع بديل سابق. الحد ١٢ تصحيح.";return;}
+    field("old73").value=field("new73").value="";save50();show50();
+  };
   function show50(){
     const s=state();if(!s)return;
     showPlan(s);
+    field("preview73").textContent="";
+    const words=field("words73");words.replaceChildren();
+    for(const pair of s.words73){
+      const row=write(words,"بدل «"+pair.from+"» قولي «"+pair.to+"»");
+      button(row,"تعديل",()=>{field("old73").value=pair.from;field("new73").value=pair.to;});
+      button(row,"حذف",()=>{if(state()===s){s.words73=s.words73.filter(x=>x!==pair);save50();show50();}});
+    }
     field("temper").checked=s.temper!==false && remoteTemper;
     field("temper").disabled=!remoteTemper;
     field("adapt").checked=!!s.adapt;
@@ -370,6 +426,9 @@ function react50(state,text,now,enabled=true,address="auto"){
     for(const fact of s.facts){
       const row=document.createElement("article");list.append(row);
       write(row,fact.kind+" · "+fact.name+" — "+fact.desc+(fact.until?" · لغاية "+fact.until:""));
+      const origin=origins73.get(fact);
+      if(fact.created)write(row,"من رسالة بتاريخ "+fact.created);
+      if(origin?.isConnected)button(row,"عرض الرسالة الأصلية",()=>{dialog.close();origin.scrollIntoView({block:"center"});});
       button(row,"تعديل",()=>{
         if(state()!==s)return;
         const desc=prompt("تعديل "+fact.name,fact.desc)?.trim();
@@ -412,7 +471,7 @@ function react50(state,text,now,enabled=true,address="auto"){
     const s=state(),note=field("note").value.trim();if(!s||!note)return;
     s.notes=[...new Set([note,...s.notes])].slice(0,6);field("note").value="";save50();show50();
   };
-  function forget(){const s=state();if(!s)return;s.events=[];s.notes=[];s.topics={};s.adapt=s.follow=s.alerts=false;s.shared=[];s.facts=[];delete s.feedback;delete s.tone;delete s.lastFollow;delete s.detail;save50();show50();}
+  function forget(){const s=state();if(!s)return;s.words73=[];s.events=[];s.notes=[];s.topics={};s.adapt=s.follow=s.alerts=false;s.shared=[];s.facts=[];delete s.feedback;delete s.tone;delete s.lastFollow;delete s.detail;save50();show50();}
   field("forget").onclick=forget;
   profile.ontoggle=()=>{if(profile.open){show50();pulse();}};
   bar.children[0].addEventListener("click",show50);
@@ -425,6 +484,15 @@ function react50(state,text,now,enabled=true,address="auto"){
       s.shared=[note,...s.shared.filter(x=>x!==note)].slice(0,6);
       field("notice").textContent="حفظت التفضيل أو الموقف على هالجهاز.";
     }
+    const timed=text.normalize("NFC").replace(/[أإآ]/g,"ا").replace(/ة/g,"ه").trim().match(/^(?:عندي|علي)\s+(اختبار|امتحان|برزنتيشن|مقابله|مباراه)(?:\s+([\p{L}0-9٠-٩ ]{1,30}?))?\s+(?:يوم )?(الاحد|الاثنين|الثلاثاء|الاربعاء|الخميس|الجمعه|السبت)[.!]?$/u);
+    if(s.follow&&timed&&s.events.length<12&&!/الغ|تاجل|تأجل|مو |ما |يمكن|او |أو /.test(text)){
+      const now=new Date(Date.now()+10800000);
+      const index=["الاحد","الاثنين","الثلاثاء","الاربعاء","الخميس","الجمعه","السبت"].indexOf(timed[3]);
+      const delta=(index-now.getUTCDay()+7)%7;
+      const date=new Date(+now+delta*86400000).toISOString().slice(0,10);
+      const name=[timed[1],timed[2]].filter(Boolean).join(" ").replace(/ يوم$/,"");
+      if(!s.events.some(e=>e.name===name&&e.date===date)&&confirm("أضيف «"+name+"» لمناسباتك المحلية بتاريخ "+date+" بتوقيت الكويت؟"))s.events.push({name,date,auto:true});
+    }
     if(s.follow && s.events.length<12 && /(?:عندي|عندي باجر|علي)\s/.test(text) && /باجر|بكره|بكرة/.test(text)){
       const event=text.match(/اختبار|امتحان|برزنتيشن|مقابلة|مقابله|مباراة|مباراه/);
       if(!event || /ما عندي|الغى|انلغ|تأجل|تاجل|مو باجر/.test(text))return;
@@ -435,6 +503,7 @@ function react50(state,text,now,enabled=true,address="auto"){
   const chat=document.getElementById("win");
   function followUp60(){
     const s=state();
+    if(document.querySelector?.("#lab73[open]"))return;
     if(!s?.follow || settings().scope!=="auto" || s.until>Date.now() || s.lastFollow===day() ||
       input.value.trim() || dialog.open || document.querySelector(".send:disabled") || !chat?.classList.contains("active"))return;
     const yesterday=new Date(Date.now()+10800000-86400000).toISOString().slice(0,10);
@@ -475,6 +544,11 @@ function react50(state,text,now,enabled=true,address="auto"){
   function observe50(text){
     const s=state();if(!s)return null;
     if(/^(?:انسي? كل شي[ء]?|امسحي? (?:ذاكرتج|الذاكر[هة]))[.!؟]*$/.test(norm(text).trim()))forget();
+    const correction=text.trim().match(/^(?:لا تقولين|لا تقولين لي)\s+([\p{L}\p{M} ]{1,24}?)[،, ]+\s*قولي\s+([\p{L}\p{M} ]{1,24})[.!]?$/u);
+    if(correction&&!window.BellaFiles71?.pending&&settings().scope==="auto"&&pair73(correction[1],correction[2])&&confirm("أحفظ «"+correction[2]+"» بدل «"+correction[1]+"» في قاموسك المحلي وأرسل التفضيل مع طلبات السياق المعتاد؟")){
+      if(!update73(s,correction[1],correction[2]))return {reply:"راجِع قاموسي الكويتي، إمّا فيه تعارض أو وصلنا حد ١٢ تصحيح."};
+      save50();return {reply:"تم، بفضّل «"+correction[2]+"» بدل «"+correction[1]+"» في سوالفنا على هالجهاز."};
+    }
     const result=window.BellaFiles71?.pending ? null : react50(s,text,Date.now(),remoteTemper&&s.temper!==false,window.BellaUI?.getSettings?.()?.address);
     if(!result && s.adapt && settings().scope==="auto"){
       remember60(s,text);
@@ -483,6 +557,10 @@ function react50(state,text,now,enabled=true,address="auto"){
       }
       if(/لا تختصر|بالتفصيل|بالتفاصيل|فصل لي/.test(text))s.detail="deep";
       else if(/اختصر|باختصار|مختصر/.test(text))s.detail="short";
+    }
+    if(result?.reply&&settings().scope==="auto"){
+      const pairs=new Map(s.words73.map(x=>[norm(x.from),x.to]));
+      result.reply=result.reply.replace(/[\p{L}\p{M}]+/gu,word=>pairs.get(norm(word))||word);
     }
     save50();tick();return result;
   }
@@ -495,8 +573,8 @@ function react50(state,text,now,enabled=true,address="auto"){
     const s=state();if(!s)return [];
     const today=day(), tomorrow=new Date(Date.now()+10800000+86400000).toISOString().slice(0,10);
     const yesterday=new Date(Date.now()+10800000-86400000).toISOString().slice(0,10);
-    return [...pickFacts71(s.facts,message),...(s.adapt&&s.feedback?["تفضيل من تقييم سابق: "+s.feedback]:[]),...(plusActive(membership,today)&&tones.has(s.tone)?[tones.get(s.tone)]:[]),...(s.adapt?s.shared.map(x=>"ذوق أو ذكرى مشتركة: "+x):[]),...s.notes.map(x=>"تصحيح مستخدم: "+x),...s.events.filter(x=>[yesterday,today,tomorrow].includes(x.date)).map(x=>
-      "مناسبة "+(x.date===today?"اليوم":x.date===tomorrow?"غداً":"أمس")+" "+x.name),
+    return [...pickFacts71(s.facts,message),...s.words73.map(x=>"تفضيل لفظي: بدل «"+x.from+"» قولي «"+x.to+"»"),...(s.adapt&&s.feedback?["تفضيل من تقييم سابق: "+s.feedback]:[]),...(plusActive(membership,today)&&tones.has(s.tone)?[tones.get(s.tone)]:[]),...(s.adapt?s.shared.map(x=>"ذوق أو ذكرى مشتركة: "+x):[]),...s.notes.map(x=>"تصحيح مستخدم: "+x),...s.events.filter(x=>[yesterday,today,tomorrow].includes(x.date)).map(x=>
+      "مناسبة "+(x.date===today?"اليوم":x.date===tomorrow?"غداً":x.date===yesterday?"أمس":x.date)+" "+x.name),
       ...(s.adapt?interests(s).map(x=>"موضوع متكرر: "+x):[])];
   }
   window.BellaPersonal50=Object.freeze({observe:observe50,paused:()=>{tick();return !badge.hidden;}});

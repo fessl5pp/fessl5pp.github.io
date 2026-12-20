@@ -117,6 +117,19 @@
     }
   }
 
+  function guidance73(summary,rows,days){
+    const messages=Number(summary.chat_messages)||0;
+    const active=Number(summary.active_7d)||0;
+    const count=Number(summary.feature_uses)||0;
+    const sorted=rows.filter(x=>Number.isFinite(+x.uses)&&+x.uses>0).slice().sort((a,b)=>b.uses-a.uses);
+    const tips=[];
+    if(!messages)tips.push("ما تسجّلت رسائل بالفترة. تأكّد من تسجيل النشاط قبل استنتاج ضعف الاستخدام.");
+    if(messages>=20&&count===0)tips.push("فيه محادثات بلا استخدام مسجّل للميزات. جرّب توضيح الأزرار وافحص تسجيل النقرات.");
+    if(sorted.length>1&&sorted[0].uses>=10*sorted.at(-1).uses)tips.push("فيه فرق بعشرة أضعاف أو أكثر بين استخدام ميزتين. راجع سهولة الوصول للأقل استخدامًا قبل تغييرها.");
+    if(!active&&messages&&days>7)tips.push("فيه رسائل بالفترة، وماكو نشاط مسجّل آخر أسبوع. راجع الدخول والأعطال.");
+    return tips.join("\n")||"ماكو تنبيه من المؤشرات الحالية. هالأرقام ما تقيس جودة الردود.";
+  }
+
   async function load(section) {
     if (loading || !window.BellaOwnerCenter?.isOwner?.()) return false;
     loading = true;
@@ -141,6 +154,13 @@
         metric("بحث حي", summary.live_web),
         metric("استخدام ميزات", summary.feature_uses)
       );
+      section.querySelector("[data-tips73]").textContent=guidance73(summary,Array.isArray(featureRows)?featureRows:[],days);
+      section.querySelector("[data-cost73]").oninput=e=>{
+        const rate=e.target.valueAsNumber;
+        section.querySelector("[data-estimate73]").textContent=Number.isFinite(rate)&&rate>=0?
+          "تكلفة تقديرية للفترة بالدولار · "+(rate*(Number(summary.chat_messages)||0)/1000).toFixed(3):"";
+      };
+      section.querySelector("[data-cost73]").dispatchEvent(new Event("input"));
       renderChart(chart, Array.isArray(activityRows) ? activityRows : []);
       renderFeatures(features, Array.isArray(featureRows) ? featureRows : []);
       return true;
@@ -202,7 +222,9 @@
     note.className = "bella-owner-analytics-note";
     note.textContent = "النشاط الفعلي يبدأ من هذا الإصدار ويحسب المستخدمين المسجلين دخول فقط. نخزن نوع الحدث والميزة ووقته، بدون محتوى الرسائل أو نص الذاكرة.";
 
-    section.append(head, stats, chart, featuresTitle, features, error, note);
+    const insights=document.createElement("details");
+    insights.innerHTML='<summary>اقتراحات التطوير وتقدير التكلفة</summary><p data-tips73 style="white-space:pre-line"></p><label>متوسط تكلفة ألف رسالة بالدولار من حساباتك<input data-cost73 type="number" min="0" step="any"></label><p data-estimate73></p><small>تقدير حسب الرسائل المسجّلة والمتوسط اللي تدخله، والفاتورة الفعلية عند مزوّد الخدمة.</small>';
+    section.append(head, stats, chart, featuresTitle, features, insights, error, note);
     const toolbar = card.querySelector(".bella-owner-toolbar");
     if (toolbar) toolbar.before(section);
     else card.appendChild(section);
