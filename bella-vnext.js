@@ -216,6 +216,7 @@
     const node = document.querySelector("#box .m:last-child");
     if (!node || node.querySelector(".vnext-time")) return;
     const time = document.createElement("span");
+    node.dataset.date74=new Date(Date.now()+10800000).toISOString().slice(0,10);
     time.className = "vnext-time";
     time.textContent = new Intl.DateTimeFormat("ar-KW", { hour: "numeric", minute: "2-digit" }).format(new Date());
     node.appendChild(time);
@@ -259,7 +260,14 @@
 
   window.getAIReply = async function vNextAIReply(text,attachment) {
     const now = new Date();
-    const response = await fetch("/api/chat", {
+    const stop=document.createElement("button"),controller=new AbortController();
+    stop.type="button";stop.textContent="إيقاف الرد";stop.className="stop74";
+    stop.onclick=()=>{stop.disabled=true;controller.abort();};
+    document.getElementById("tools71")?.append(stop);
+    let response,data;
+    try{
+      response = await fetch("/api/chat", {
+      signal:controller.signal,
       method: "POST",
       headers: { "Content-Type": "application/json", Accept: "application/json" },
       body: JSON.stringify({
@@ -276,7 +284,12 @@
         recentReplies: v.recentReplies
       })
     });
-    const data = await response.json().catch(() => ({}));
+    data = await response.json().catch(() => ({}));
+    }catch(error){
+      if(controller.signal.aborted)return "وقّفت الرد بطلبك.";
+      throw error;
+    }finally{stop.remove();}
+    if(controller.signal.aborted&&!data?.error?.startsWith?.("وقّفت الرد بطلبك."))return "وقّفت الرد بطلبك.";
     if (!response.ok || typeof data?.reply!=="string" || !data.reply.trim()){
       const error=typeof data?.error==="string"&&/[ء-ي]/.test(data.error)?data.error:"تعذّر الاتصال ببيلا. جرّب مرة ثانية.";
       return attachment?error+" أرفق الملف من جديد مع سؤالك.":error;

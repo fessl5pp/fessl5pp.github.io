@@ -105,3 +105,8 @@
 .b74-private.b74-away :is(#win,#studio74,#lab73,#crop73,#bw40panel){filter:blur(24px);visibility:hidden!important}
 .b74-calm #win *,.b74-calm #bw40panel *{animation:none!important;transition:none!important;scroll-behavior:auto!important}
 #studio74 pre{max-width:100%;overflow:auto;line-height:1.55;direction:ltr;text-align:left}
+#pin74:not([hidden]){display:flex;flex:none;gap:5px;padding:4px 12px;direction:rtl}
+#pin74 button{font:14px system-ui;background:#29283e;color:#baf4e1;border:1px solid #47455e;border-radius:12px;padding:9px;white-space:nowrap}
+#pin74 button:first-child{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;text-align:start}
+#tools71 .stop74{color:#ffcec8;background:#462332}
+#tools71:has(.stop74){flex-wrap:wrap}

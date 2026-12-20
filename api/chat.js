@@ -303,6 +303,8 @@ ${workspaceInstruction(req.body?.workspace)}`;
   const timeoutMs = BASE_TIMEOUT_MS + (intelligence.reasoning.effort === "high" ? 18000 : intelligence.reasoning.effort === "medium" ? 9000 : 0);
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), timeoutMs);
+  const onDisconnect=()=>{if(!res.writableEnded)controller.abort();};
+  res.once?.("close",onDisconnect);
 
   try {
     const requestBody = {
@@ -385,5 +387,5 @@ ${workspaceInstruction(req.body?.workspace)}`;
     console.error("AI request failed:", error);
     if (streamError(res, "الرد انقطع بالنص، جرب مرة ثانية.")) return;
     return res.status(500).json({ error: "فشل الاتصال بالذكاء الاصطناعي" });
-  } finally { clearTimeout(timeout); }
+  } finally { clearTimeout(timeout);res.off?.("close",onDisconnect); }
 }

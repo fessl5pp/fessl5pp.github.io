@@ -86,7 +86,7 @@
     try { return JSON.parse(raw); } catch { return null; }
   }
 
-  async function consumeChatStream(response, mode) {
+  async function consumeChatStream(response, mode, externalSignal) {
     if (!response.body?.getReader) return response;
 
     const reader = response.body.getReader();
@@ -138,6 +138,9 @@
     } catch (error) {
       console.error("Bella streamed reply failed:", error);
       window.BellaSpeed?.fail?.();
+      const partial=reply.trim();
+      if(externalSignal?.aborted)return syntheticErrorResponse("وقّفت الرد بطلبك."+(partial?"\n\n"+partial:""));
+      if(partial)return syntheticErrorResponse("الرد انقطع بالنص، هالجزء غير مكتمل.\n\n"+partial);
       const message = sawDelta ? "الرد انقطع بالنص، جرّب مرة ثانية." : friendlyNetworkMessage();
       return syntheticErrorResponse(message);
     } finally {
@@ -178,10 +181,11 @@
 
         const contentType = response.headers.get("content-type") || "";
         if (prepared.streamRequested && response.ok && contentType.includes("text/event-stream")) {
-          return await consumeChatStream(response, prepared.mode);
+          return await consumeChatStream(response, prepared.mode, externalSignal);
         }
         return response;
       } catch (error) {
+        if(externalSignal?.aborted&&chat)return syntheticErrorResponse("وقّفت الرد بطلبك.");
         lastError = error;
         if (attempt < RETRIES && externalSignal?.aborted !== true) {
           await sleep(320 + attempt * 280);
@@ -224,6 +228,7 @@
   }
 
   function isErrorText(text) {
+    if(String(text||"").startsWith("وقّفت الرد بطلبك."))return true;
     return errorPhrases.some(phrase => String(text || "").includes(phrase));
   }
 
@@ -283,7 +288,7 @@
   function decorateErrorMessage(node) {
     if (!node?.classList?.contains("bot")) return;
     const text = cleanMessageText(node);
-    if (!isErrorText(text) || text.includes("أرفق الملف من جديد")) return;
+    if (text.startsWith("وقّفت الرد بطلبك.") || !isErrorText(text) || text.includes("أرفق الملف من جديد")) return;
 
     node.classList.add("bella-net-error");
     const next = node.nextElementSibling;

@@ -24,7 +24,7 @@
       <p>الخيارات تخص ردود الذكاء الاصطناعي بهالصفحة. تقليل السياق ما يمسح السجل ولا يوقف الحفظ. للاختبار المتتابع اختر سياق يشمل الرسائل السابقة.</p>
       <button data-reset>رجّع التلقائي</button><button data-done>تم</button>
     </section>
-    <section><div data-filter><button data-who="all" aria-pressed="true">الكل</button><button data-who="user">رسايلي</button><button data-who="bot">بيلا</button><button data-who="star">المفضلة</button></div><input type="search" aria-label="بحث في المحادثة" placeholder="دور على كلمة بالمحادثة"><p role="status"></p><div data-results></div></section>
+    <section><div data-filter><button data-who="all" aria-pressed="true">الكل</button><button data-who="user">رسايلي</button><button data-who="bot">بيلا</button><button data-who="star">المفضلة</button></div><input type="search" aria-label="بحث في المحادثة" placeholder="دور على كلمة بالمحادثة"><label>تاريخ الرسالة بتوقيت الكويت<input type="date" data-searchday74></label><p role="status"></p><div data-results></div></section>
     <section><div data-intro><b>مذاكرة واختبار</b><label><input style="display:inline;width:auto" type="checkbox" data-adaptive73> اختبار متكيّف · خيارين عقب الغلط وكتابة من الذاكرة عقب ٣ إجابات صح</label><p>اكتب سؤال | جواب بكل سطر، أو اختر «حوّل الدرس لبطاقات» من أسلوب الرد وأرسل درسك. راجع الأجوبة قبل الاختبار.</p><p>البطاقات والمفضلة مؤقتة بهالصفحة. نزّل البطاقات إذا تبي تستخدمها بعدين.</p></div>
       <textarea maxlength="16000" rows="5" aria-label="بطاقات المراجعة" placeholder="وحدة المقاومة | أوم&#10;وحدة القدرة | واط"></textarea>
       <div data-tools><button data-import>من آخر رد فيه بطاقات</button><button data-example>جرّب مثال كهرباء</button><label class="bw-file">فتح ملف TXT<input data-file type="file" accept=".txt,text/plain"></label><button data-save>تنزيل TXT</button></div>
@@ -48,6 +48,9 @@
   function button(parent,label,run) {
     const b=document.createElement("button"); b.type="button"; b.textContent=label; b.onclick=run; parent.append(b);
   }
+  const pin=document.createElement("div");pin.hidden=true;pin.id="pin74";box.before(pin);
+  const dateFilter=q("[data-searchday74]");
+  dateFilter.onchange=()=>{limit=40;find();};
   const stars=new WeakSet();
   let who="all", limit=40;
   q("[data-filter]").onclick=e=>{
@@ -74,7 +77,7 @@
   function find() {
     const term = norm(search.value.trim());
     results.replaceChildren();
-    const hits = [...box.querySelectorAll(".m.user,.m.bot")].reverse().filter(x=>{const t=messageBody71(x);return (who==="all"||(who==="star"?stars.has(x):x.classList.contains(who)))&&x.isConnected && t && !/^(?:بيلا تكتب|يكتب)[.⁝…]*$/.test(t) && norm(t).includes(term);});
+    const hits = [...box.querySelectorAll(".m.user,.m.bot")].reverse().filter(x=>{const t=messageBody71(x);return (who==="all"||(who==="star"?stars.has(x):x.classList.contains(who)))&&x.isConnected && (!dateFilter.value||x.dataset.date74===dateFilter.value) && t && !/^(?:بيلا تكتب|يكتب)[.⁝…]*$/.test(t) && norm(t).includes(term);});
     q("[data-results]").previousElementSibling.textContent = hits.length ? "النتائج " + hits.length + (hits.length>limit ? " · المعروض "+limit : "") : "ما لقيت رسائل";
     for (const hit of hits.slice(0,limit)) {
       const row = document.createElement("article"), p=document.createElement("p");
@@ -120,6 +123,11 @@
         });
         button(row,"عدّل قبل الإرسال",()=>{rememberDraft73();input.value=content.slice(0,4000);dialog.close();input.focus();});
       }
+      button(row,"ثبّت فوق المحادثة",()=>{
+        pin.replaceChildren();pin.hidden=false;
+        button(pin,content.slice(0,80),()=>{if(hit.isConnected)hit.scrollIntoView({block:"center"});else pin.hidden=true;});
+        button(pin,"فك التثبيت",()=>{pin.hidden=true;pin.replaceChildren();});dialog.close();
+      });
       button(row,"انتقل",()=>{dialog.close();hit.scrollIntoView({block:"center"});hit.animate([{outline:"2px solid #67e8f9"},{outline:"2px solid transparent"}],1200);});
       button(row,"اقتبس",()=>{
         const next="«"+content+"» "+input.value;
@@ -130,7 +138,7 @@
     if(hits.length>limit)button(results,"عرض المزيد",()=>{limit+=40;find();});
   }
   search.oninput=()=>{limit=40;find();};
-  dialog.onclose=()=>{search.value="";results.replaceChildren();};
+  dialog.onclose=()=>{dateFilter.value="";search.value="";results.replaceChildren();};
   [...bar.children].forEach((b,i)=>b.onclick=()=>{
     q("strong").textContent=["أسلوب الرد", "بحث وتقييم","بطاقات المراجعة"][i];
     dialog.querySelectorAll("section").forEach((s,j)=>s.hidden=i!==j);
@@ -143,6 +151,7 @@
   const lines = text => text.split(/\r?\n/).filter(s=>s.trim()).map(line=>line.split("|").map(s=>s.trim()));
   const valid = row => row.length===2 && row.every(Boolean);
   const key = s => s.normalize("NFC").trim().replace(/\s+/g," ");
+  let lastCorrect74=-1;
   let round=[], bank=[], missed=[], position=0, correct=0, run=0, best=0;
   function shuffle(array){
     const copy=[...array];
@@ -202,6 +211,14 @@
     const other=[...new Set(bank.map(x=>x[1]))].filter(x=>x!==solution);
     const size=q("[data-adaptive73]").checked?difficulty73(run,missed.at(-1)?.row===round[position-1]&&position>0):4;
     const options=size?shuffle([solution,...shuffle(other).slice(0,size-1)]):[solution];
+    if(size>1){
+      let slot=options.indexOf(solution);
+      if(slot===lastCorrect74){
+        const swap=(slot+1+Math.floor(Math.random()*(size-1)))%size;
+        [options[slot],options[swap]]=[options[swap],options[slot]];slot=swap;
+      }
+      lastCorrect74=slot;
+    }
     const group=document.createElement("div");group.className="bw-options";card.append(group);
     let answered=false;
     if(!size){
@@ -583,7 +600,7 @@ function react50(state,text,now,enabled=true,address="auto"){
     const s=state(),note=field("note").value.trim();if(!s||!note)return;
     s.notes=[...new Set([note,...s.notes])].slice(0,6);field("note").value="";save50();show50();
   };
-  function forget(){savedDraft73.length=0;undo73.hidden=true;const s=state();if(!s)return;for(const k of ["chat74","study74","joke74","limit74"])delete s[k];s.words73=[];s.events=[];s.notes=[];s.topics={};s.adapt=s.follow=s.alerts=false;s.shared=[];s.facts=[];delete s.feedback;delete s.tone;delete s.lastFollow;delete s.detail;save50();show50();}
+  function forget(){pin.hidden=true;pin.replaceChildren();savedDraft73.length=0;undo73.hidden=true;const s=state();if(!s)return;for(const k of ["chat74","study74","joke74","limit74"])delete s[k];s.words73=[];s.events=[];s.notes=[];s.topics={};s.adapt=s.follow=s.alerts=false;s.shared=[];s.facts=[];delete s.feedback;delete s.tone;delete s.lastFollow;delete s.detail;save50();show50();}
   field("forget").onclick=forget;
   profile.ontoggle=()=>{if(profile.open){show50();pulse();}};
   bar.children[0].addEventListener("click",show50);

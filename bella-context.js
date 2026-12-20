@@ -165,6 +165,7 @@
   function isNoise(role, text) {
     const clean = String(text || "").trim();
     if (!clean) return true;
+    if(role==="assistant" && /^(وقّفت الرد بطلبك|الرد انقطع بالنص)/.test(clean))return true;
     if (role === "assistant" && errorPhrases.some(x => clean.includes(x))) return true;
     return false;
   }
