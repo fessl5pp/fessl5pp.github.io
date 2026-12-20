@@ -146,3 +146,7 @@ for(const t of ["سكتي","اسكتي","سكّتي","بيلا، سكتي!","ا�
 }
 for(const t of ["سكتي شوي لو سمحتي","ليش سكتي؟","شنو يعني سكتي","سكتي 😂","قالت لي سكتي"])assert.equal(react({},t,1000),null);
 assert.doesNotMatch(voice("سكتي شوي لو سمحتي"),/الإسكات/);
+assert.match(voice("نفسه بس غيّري اللون"),/تعديل جزئي/);
+assert.match(voice("متأكدة؟"),/بدليل مستقل/);
+assert.match(voice("مالها دخل"),/وين صار الخلط/);
+for(const [line,words] of [["يا فاشلة",/الغلط|الدليل/],["يا سامجة",/النكتة|دمك/],["كلي تبن",/بالعافية|عزيمتك/]])assert.match(react({},line,10).reply,words);

@@ -174,11 +174,11 @@
     return /^(?:انسي? كل شي[ء]?|امسحي? (?:ذاكرتج|الذاكره))$/.test(n);
   }
 
-  function recordTurn(role, text) {
+  function recordTurn(role, text, sourceOnly=false) {
     if (!enabled()) return;
     if (role !== "user" && role !== "assistant") return;
     const clean = String(text || "").replace(/\s+/g, " ").trim().slice(0, MAX_CONTENT);
-    if (role === "user" && isClearCommand(clean)) {
+    if (role === "user" && !sourceOnly && isClearCommand(clean)) {
       clear();
       return;
     }
@@ -208,7 +208,7 @@
       const role = node.classList.contains("user") ? "user" : node.classList.contains("bot") ? "assistant" : null;
       if (!role || observed.has(node)) return;
       observed.add(node);
-      queueMicrotask(() => recordTurn(role, cleanNodeText(node)));
+      queueMicrotask(() => recordTurn(role, cleanNodeText(node),node.dataset?.task73==="1"));
     };
 
     box.querySelectorAll(".m").forEach(take);

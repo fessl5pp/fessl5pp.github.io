@@ -139,3 +139,64 @@ assert.ok(lab.update73(person,"اخرسي","بس عاد"));
 assert.equal(person.words73.length,1);
 assert.match(lab.guidance73({chat_messages:30,feature_uses:0},[],7),/النقرات/);
 console.log("Bella 73 lab, local vocabulary, privacy, review and analytics passed");
+// Verify the actual attachment controller with a deterministic canvas/file reader.
+const elements73=[],drawn73=[];
+class Element73 {
+  constructor(tag){this.tag=tag;this.style={};this.parts={};this.children=[];elements73.push(this);}
+  set innerHTML(v){this.children=[new Element73("left"),new Element73("right")];}
+  get firstChild(){return this.children[0]}
+  get lastChild(){return this.children.at(-1)}
+  get valueAsNumber(){return +this.value}
+  before(){} after(){} append(...items){this.children.push(...items)}
+  focus(){} setAttribute(){} removeAttribute(){}
+  querySelector(s){return this.parts[s]??=new Element73(s)}
+  querySelectorAll(){return this.children}
+  showModal(){this.open=true}
+  close(){this.open=false;this.onclose?.()}
+  getContext(){return {fillRect(){},drawImage:(img,...args)=>drawn73.push(args)}}
+  toDataURL(){return "data:image/jpeg;base64,Q1JPUA=="}
+}
+let id73="user:a";
+const win73={addEventListener(){},BellaContext:{personalScope:()=>id73}};
+const dom73={window:win73,document:{getElementById:id=>new Element73(id),createElement:t=>new Element73(t),body:new Element73("body")},
+ MutationObserver:class{observe(){}},FileReader:class{readAsDataURL(){this.result="data:image/png;base64,T1JJR0lOQUw=";this.onload()}}};
+vm.runInNewContext(read(live73).split("\n})();")[0]+"\n})();",dom73);
+const picker73=elements73.find(x=>x.type==="file");
+picker73.files=[{name:"image.png",size:8,type:"image/png"}];
+await picker73.onchange();
+elements73.find(x=>x.textContent==="معاينة وقص").onclick();
+const editor73=elements73.find(x=>x.id==="crop73");
+const image73=editor73.querySelector("img");
+Object.assign(image73,{naturalWidth:800,naturalHeight:600});image73.onload();
+elements73.filter(x=>x.type==="range").forEach((el,i)=>el.value=[25,10,50,60][i]);
+editor73.firstChild.onclick();
+assert.deepEqual(drawn73[0],[200,60,400,360,0,0,400,360]);
+assert.equal(win73.BellaFiles71.take(),"data:image/jpeg;base64,Q1JPUA==");
+assert.equal(win73.BellaFiles71.take(),null);
+await picker73.onchange();id73="user:b";
+assert.equal(win73.BellaFiles71.take(),null);
+console.log("Attachment crop, single use and account switch passed");
+vm.runInNewContext(pick(ui73,"function calendar73","const badge=document"),lab);
+const ics=lab.calendar73({name:"الكهرباء\nEND:VEVENT",date:"2026-12-31"},new Date("2026-12-20T12:00:00Z"));
+assert.match(ics,/DTEND;VALUE=DATE:20270101/);
+assert.equal(ics.split("\r\n").filter(l=>l==="END:VEVENT").length,1);
+assert.equal(lab.calendar73({name:"درس",date:"2026-02-30"},new Date()),"");
+const turns73={...context,enabled:()=>true,MAX_CONTENT:900,MAX_TURNS:50,isNoise:()=>false,save(){},clear(){turns73.state.turns=[]},state:{turns:[]}};
+vm.runInNewContext(pick("bella-context.js","function recordTurn(","function cleanNodeText("),turns73);
+turns73.recordTurn("user","سلام");
+turns73.recordTurn("user","انسي كل شي",true);
+assert.equal(turns73.state.turns.length,2);
+turns73.recordTurn("user","انسي كل شي");
+assert.equal(turns73.state.turns.length,0);
+await chat({message:"انقلعي",workspace:{task:"translate"}});
+assert.match(requests.at(-1).instructions,/الرسالة مادة للمهمة/);
+assert.doesNotMatch(requests.at(-1).instructions,/ردّي على الطرد نفسه/);
+const schedule73={confirm:()=>true,field:()=>({})};
+vm.runInNewContext(pick(ui73,"function remember60(","const chat=document"),schedule73);
+const diary={follow:true,events:[]};
+schedule73.remember60(diary,"عندي اختبار كهرباء يوم الخميس");
+schedule73.remember60(diary,"عندي اختبار كهرباء يوم الخميس");
+assert.equal(diary.events.length,1);
+assert.equal(diary.events[0].name,"اختبار كهرباء");
+assert.equal(new Date(diary.events[0].date).getUTCDay(),4);
+console.log("Calendar, event deduplication and translation isolation passed");

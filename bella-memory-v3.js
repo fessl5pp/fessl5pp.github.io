@@ -88,8 +88,10 @@
   function enrichPayload(payload) {
     if (!payload || typeof payload !== "object") return payload;
     const message = payload.message || "";
-    rememberTransient(message);
-    saveExplicit(message);
+    if(!payload.attachment&&!window.BellaWorkspace40?.inTask?.()){
+      rememberTransient(message);
+      saveExplicit(message);
+    }
     const now = Date.now();
     const active = state.transient
       .filter(item => now - Number(item.at || 0) < 8 * 60 * 60 * 1000)

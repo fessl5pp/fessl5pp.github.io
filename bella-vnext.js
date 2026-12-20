@@ -203,7 +203,7 @@
       const text = messageText(node);
       if (!text || text.startsWith("بيلا تكتب")) continue;
       if (node.classList.contains("user")) {
-        if (isLocalClearCommand(norm(text))) { out.length = 0; continue; }
+        if (!node.dataset?.task73 && isLocalClearCommand(norm(text))) { out.length = 0; continue; }
         out.push({ role: "user", content: text });
       } else if (window.BellaRuntime?.isErrorText?.(text) || text.includes("أرفق الملف من جديد")) continue;
       else if (node.classList.contains("bot")) out.push({ role: "assistant", content: text });
@@ -335,6 +335,7 @@
     let typingVisible = false;
 
     try {
+      const task73=window.BellaWorkspace40?.inTask?.()||window.BellaFiles71?.pending;
       const response50=window.BellaPersonal50?.observe(text);
       if(response50){
         input.value="";
@@ -345,28 +346,31 @@
         updateMoodUI();addMsg(response50.reply,"bot");return true;
       }
       trackStyle(text);
-      learnFromText(text);
-      updateMoodFromText(text);
+      if(!task73){learnFromText(text);updateMoodFromText(text);}
       if (typeof handleTypingBehavior === "function") handleTypingBehavior(text);
       if (typeof detectAvatarReaction === "function") detectAvatarReaction(text);
 
       addMsg(text, "user");
+      if(task73){
+        const sourceNode=document.querySelector("#box .m.user:last-child");
+        if(sourceNode)sourceNode.dataset.task73="1";
+      }
       input.value = "";
       showTyping();
       typingVisible = true;
 
       const attachment=window.BellaFiles71?.take();
-      let reply = attachment?await getAIReply(text,attachment):repeatedReply(text);
+      let reply = task73||attachment?await getAIReply(text,attachment):repeatedReply(text);
       const command=norm(text);
-      if(!attachment && isLocalClearCommand(command)){
+      if(!task73 && !attachment && isLocalClearCommand(command)){
         window.BellaContext?.clear?.();
         window.BellaMemoryV3?.clearSession?.();
         v.memory=[];v.recentReplies=[];v.recentUser=[];persist();
         reply="مسحت تفضيلات المحادثة وذكريات بيلا المحلية. تقدر تدير الذكريات السحابية من حسابك.";
-      }else if(!attachment && /^(?:شنو تتذكرين عني|شنو حافظه عني|ذاكرتج|ذاكرتك)$/.test(command)){
+      }else if(!task73 && !attachment && /^(?:شنو تتذكرين عني|شنو حافظه عني|ذاكرتج|ذاكرتك)$/.test(command)){
         hideTyping();typingVisible=false;openMemoryPanel();return true;
       }
-      if(!attachment){
+      if(!task73 && !attachment){
         const name=command.match(/^(?:اسمي(?: هو)?|ناديني|ينادوني|يدلعوني) ([\p{L}]{2,18})$/u);
         if(name && !/[؟?]/.test(text) && !/^(?:شنو|ايش|غلط|صح|منو|مو|شسمه)$/.test(name[1])){
           v.name=text.trim().split(/\s+/).pop().replace(/[^\p{L}]/gu,"");persist();
@@ -381,7 +385,7 @@
       await new Promise(r => setTimeout(r, minDelay));
       hideTyping();
       typingVisible = false;
-      if (reply) await renderReply(reply, !!attachment || seriousText(text));
+      if (reply) await renderReply(reply, !!task73 || !!attachment || seriousText(text));
 
       if (typeof s !== "undefined") {
         const oldLvl = s.lvl || 1;
