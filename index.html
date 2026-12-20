@@ -189,7 +189,7 @@
     if (btn) btn.disabled = true;
     try {
       if (typeof window.send === 'function') {
-        try { await window.send(); } catch (error) { console.error('Bella primary send failed:', error); }
+        try { const handled=await window.send(); if(handled==="paused75")return; } catch (error) { console.error('Bella primary send failed:', error); }
         const accepted = document.querySelectorAll('#box .m.user').length > before || input.value !== beforeValue;
         if (accepted || window.BellaFiles71?.pending) return;
       }

@@ -178,7 +178,7 @@
   function recordTurn(role, text, sourceOnly=false) {
     if (!enabled()) return;
     if (role !== "user" && role !== "assistant") return;
-    const clean = String(text || "").replace(/\s+/g, " ").trim().slice(0, MAX_CONTENT);
+    const clean = String(text || "").replace(/[^\S\n]+/g, " ").trim().slice(0, MAX_CONTENT);
     if (role === "user" && !sourceOnly && isClearCommand(clean)) {
       clear();
       return;
@@ -227,10 +227,10 @@
     const previous = storedTurns();
     const last = previous.at(-1);
     // The DOM history already excludes the pending send.
-    if (last?.role === "user" && last.content === String(currentText || "").replace(/\s+/g," ").trim().slice(0,MAX_CONTENT)) previous.pop();
+    if (last?.role === "user" && last.content === String(currentText || "").replace(/[^\S\n]+/g," ").trim().slice(0,MAX_CONTENT)) previous.pop();
     const visible = (Array.isArray(baseHistory) ? baseHistory : [])
       .filter(x => ["user","assistant"].includes(x?.role) && typeof x.content === "string" && !isNoise(x.role,x.content))
-      .slice(-MAX_TURNS).map(x => ({role:x.role,content:x.content.replace(/\s+/g," ").trim().slice(0,900)}));
+      .slice(-MAX_TURNS).map(x => ({role:x.role,content:x.content.replace(/[^\S\n]+/g," ").trim().slice(0,900)}));
     // Collapse only the contiguous overlap between two views of the same turns.
     let n = Math.min(previous.length, visible.length);
     while (n && !visible.slice(0,n).every((x,i) => {

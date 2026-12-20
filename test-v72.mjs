@@ -208,3 +208,42 @@ const stopped=await (await interrupted).json();
 assert.match(stopped.error,/وقّفت الرد بطلبك/);
 assert.match(stopped.error,/هلا/);
 console.log("Manual cancellation keeps partial text and marks it incomplete");
+
+import {resolveChoice75} from "./lib/bella-reference-v75.js";
+const options75=[{role:"assistant",content:"جرّب هالخيارات\n١) قهوة\n٢) شاي\n٣) عصير"}];
+for(const [message,position] of [["أبي الثاني",2],["الأولى",1],["اللي قبل الأخيرة",2],["الخيار رقم ٣",3],["الأخير",3]]){
+  assert.deepEqual(resolveChoice75(message,options75),{position,turnsBack:1});
+}
+for(const message of ["عندي اختبار ثاني","الثاني من ديسمبر","لا أبي الثاني والثالث","شنو يعني الثاني؟"])
+  assert.equal(resolveChoice75(message,options75),undefined);
+assert.equal(resolveChoice75("الرابع",options75).clarify,true);
+assert.equal(resolveChoice75("الثاني",[{role:"assistant",content:"1. قهوة\n1. شاي"}]).clarify,true);
+assert.deepEqual(resolveChoice75("لا، قصدي الثالث",[...options75,{role:"user",content:"الثاني"},{role:"assistant",content:"تبيه بحليب؟"}]),{position:3,turnsBack:3});
+turns73.recordTurn("assistant",options75[0].content);
+assert.equal(turns73.state.turns.at(-1).content,options75[0].content);
+await chat({message:"أبي الثاني",history:options75,workspace:{task:"auto",scope:"auto"}});
+assert.match(requests.at(-1).instructions,/"listChoice75":\{"position":2,"turnsBack":1\}/);
+await chat({message:"أبي الثاني",history:options75,workspace:{scope:"single"}});
+assert.doesNotMatch(requests.at(-1).instructions,/"listChoice75":/);
+const facts75={};
+vm.runInNewContext(pick("bella-workspace-v40.js","function pickFacts71(","function context50("),facts75);
+const people75=[{kind:"شخص",name:"عيسى",tag:"الجامعة",desc:"خاص١"},{kind:"شخص",name:"عيسى",tag:"الدوام",desc:"خاص٢"},{kind:"شخص",name:"علي",desc:"خاص٣"}];
+const recall75=m=>facts75.pickFacts71(people75,m).join("");
+assert.equal(recall75("السلام عليك، مرّيت على الجامعة"),"");
+assert.match(recall75("تذكرين عيسى؟"),/الجامعة أو الدوام/);
+assert.doesNotMatch(recall75("عيسى"),/خاص/);
+assert.match(recall75("عِيسَى الجامعه"),/خاص١$/);
+assert.doesNotMatch(recall75("عيسى الجامعة"),/خاص٢/);
+people75[0].muted75=true;
+assert.equal(recall75("عيسى الجامعة"),"");
+assert.equal(recall75("عيسى"),"");
+assert.match(recall75("عيسى الدوام"),/خاص٢/);
+const draft75={value:"خل نكمل"},btn75={disabled:false};
+const paused75={sending:false,document:{getElementById:()=>draft75,querySelector:()=>btn75,querySelectorAll:()=>[]},window:{BellaPersonal50:{observe:()=>({silent:true})},__bellaEmergencySend(){throw Error("unexpected send")}},showToast(t){paused75.notice=t}};
+vm.runInNewContext(pick("bella-vnext.js","window.send = async function vNextSend","function replyFx")+pick("index.html","window.__bellaSubmit = async function","document.addEventListener('keydown'"),paused75);
+await paused75.window.__bellaSubmit();
+assert.equal(draft75.value,"خل نكمل");
+assert.match(paused75.notice,/بالخانة/);
+assert.equal(btn75.disabled,false);
+assert.equal(paused75.window.__bellaSubmitBusy,false);
+console.log("Bella 75 list references, private name matching and paused drafts passed");

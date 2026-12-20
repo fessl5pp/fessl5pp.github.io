@@ -351,8 +351,11 @@
       const task73=window.BellaWorkspace40?.inTask?.()||window.BellaFiles71?.pending;
       const response50=window.BellaPersonal50?.observe(text);
       if(response50){
+        if(response50.silent){
+          showToast("بيلا تروّق شوي. رسالتك بعدها بالخانة، دزّها بعدين.");
+          return "paused75";
+        }
         input.value="";
-        if(response50.silent)return true;
         addMsg(text,"user");
         if(typeof s!=="undefined") s.mode=response50.angry?"angry":"chill";
         v.mood.angry=response50.angry?4:0;

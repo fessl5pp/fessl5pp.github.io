@@ -377,9 +377,10 @@ function react50(state,text,now,enabled=true,address="auto"){
   <p>احفظ بس اللي تبي بيلا تستخدمه بالسياق المعتاد. تنحفظ هالذكريات على هالجهاز لحسابك، وتنرسل التفاصيل المرتبطة بسؤالك مع الطلب. تقدر تعدلها أو تحذفها، وخلّ التاريخ فاضي إذا تبيها دائمة.</p>
   <select data-kind71 aria-label="نوع الذكرى"><option>شخص</option><option>مشروع</option><option>هدف</option><option>تفضيل</option></select>
   <input data-name71 maxlength="34" placeholder="الاسم أو العنوان">
+  <input data-tag75 maxlength="20" aria-label="علامة تمييز" placeholder="للتمييز بين اسمين، مثل الجامعة أو الدوام">
   <input data-desc71 maxlength="96" placeholder="مثال · عيسى رفيجي بالجامعة">
   <label>احتفظي بالذكرى لغاية<input type="date" data-until71></label>
-  <button data-save71>حفظ أو تحديث بالاسم</button>
+  <button data-save71>حفظ أو تحديث بالاسم وعلامة التمييز</button>
   <p data-info71 role="status"></p></details>
   <details><summary>قاموسي الكويتي</summary>
   <p>تفضيلاتك على هالجهاز. تنرسل مع السياق المعتاد فقط. على جهاز مشترك، قاموس الزائر مشترك.</p>
@@ -464,12 +465,21 @@ function react50(state,text,now,enabled=true,address="auto"){
     const s=state();if(!s)return;
     const kind=field("kind71").value,name=field("name71").value.trim(),desc=field("desc71").value.trim(),until=field("until71").value;
     if(!name||!desc||(until&&until<day())){field("info71").textContent="أكمل البيانات وراجع التاريخ";return;}
-    const rest=s.facts.filter(x=>x.kind!==kind||norm(x.name)!==norm(name));
+    const tag=field("tag75").value.trim();
+    const same=s.facts.filter(x=>x.kind===kind&&key75(x.name)===key75(name));
+    if(tag&&same.some(x=>!x.tag)){
+      field("info71").textContent="عدّل الذكرى القديمة وحط لها علامة تمييز أول عشان نفرّق بينهم.";return;
+    }
+    if(!key75(name)||(tag&&!key75(tag))||(!tag&&same.length&&!same.some(x=>!x.tag))){
+      field("info71").textContent="تأكّد من الاسم وحط علامة تميّزه عن الباجي.";return;
+    }
+    const rest=s.facts.filter(x=>!same.includes(x)||key75(x.tag)!==key75(tag));
     if(rest.length>=24){field("info71").textContent="الحد ٢٤ ذكرى. احذف وحدة قبل الإضافة.";return;}
     const prior=s.facts.find(x=>!rest.includes(x));
-    s.facts=[{...prior,kind,name,desc,until},...rest];save50();
-    for(const k of ["name71","desc71","until71"])field(k).value="";
-    field("info71").textContent="انحفظت الذكرى";show50();
+    s.facts=[{...prior,kind,name,tag,desc,until},...rest];
+    const saved=save50();
+    for(const k of ["name71","tag75","desc71","until71"])field(k).value="";
+    field("info71").textContent=saved?"انحفظت الذكرى":"التغيير لهالصفحة بس.";show50();
   };
   field("check73").onclick=()=>{field("preview73").textContent=settings().scope!=="auto"?"السياق الحالي ما يستخدمها.":context50(input.value).slice(0,40).join("\n")||"ماكو تفضيلات أو ذكريات مرتبطة.";};
   field("set73").onclick=()=>{
@@ -526,7 +536,7 @@ function react50(state,text,now,enabled=true,address="auto"){
     const list=field("list");list.replaceChildren();
     for(const fact of s.facts){
       const row=document.createElement("article");list.append(row);
-      write(row,fact.kind+" · "+fact.name+" — "+fact.desc+(fact.until?" · لغاية "+fact.until:""));
+      write(row,fact.kind+" · "+fact.name+(fact.tag?" ("+fact.tag+")":"")+(fact.muted75?" · موقوفة":"")+" — "+fact.desc+(fact.until?" · لغاية "+fact.until:""));
       if(fact.kind==="هدف"){
         const meter=document.createElement("progress");
         meter.max=100;meter.value=fact.progress||0;meter.setAttribute("aria-label","تقدّم الهدف");row.append(meter);
@@ -540,6 +550,10 @@ function react50(state,text,now,enabled=true,address="auto"){
           Object.assign(fact,{progress:+value,step:step.slice(0,70)});save50();show50();
         });
       }
+      button(row,fact.muted75?"فعّلي الذكرى":"وقّفي استخدام هالذكرى",()=>{
+        if(state()!==s)return;
+        fact.muted75=!fact.muted75;save50();show50();
+      });
       const origin=origins73.get(fact);
       if(fact.created)write(row,"من رسالة بتاريخ "+fact.created);
       if(origin?.isConnected)button(row,"عرض الرسالة الأصلية",()=>{dialog.close();origin.scrollIntoView({block:"center"});});
@@ -550,7 +564,12 @@ function react50(state,text,now,enabled=true,address="auto"){
         const until=prompt("آخر يوم YYYY-MM-DD أو اتركه فاضي",fact.until||"");
         if(until===null)return;
         if(until&&(!/^\d{4}-\d\d-\d\d$/.test(until)||until<day()||!Number.isFinite(Date.parse(until))||new Date(until).toISOString().slice(0,10)!==until)){field("notice").textContent="تأكّد من صحة التاريخ.";return;}
-        Object.assign(fact,{desc,until});save50();show50();
+        const tag=prompt("علامة التمييز، مثل الجامعة أو الدوام",fact.tag||"")?.trim();
+        if(tag===undefined||state()!==s)return;
+        if(tag.length>20||(!tag&&s.facts.some(x=>x!==fact&&x.kind===fact.kind&&key75(x.name)===key75(fact.name)))||(tag&&!key75(tag))||s.facts.some(x=>x!==fact&&x.kind===fact.kind&&key75(x.name)===key75(fact.name)&&key75(x.tag)===key75(tag))){
+          field("notice").textContent="اختَر علامة مختلفة بحد أقصى ٢٠ حرف.";return;
+        }
+        Object.assign(fact,{desc,until,tag});save50();show50();
       });
       button(row,"حذف",()=>{if(state()!==s)return;s.facts=s.facts.filter(x=>x!==fact);save50();show50();});
     }
@@ -696,9 +715,39 @@ function react50(state,text,now,enabled=true,address="auto"){
     save50();tick();return result;
   }
   function pickFacts71(facts,message){
-    const words=norm(message).toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(x=>x.length>=3);
-    return facts.map(x=>({x,score:(norm(message).toLowerCase().includes(norm(x.name).toLowerCase())?20:0)+words.filter(w=>norm(x.desc+" "+x.kind+" "+x.name).toLowerCase().includes(w)).length}))
-      .filter(a=>a.score>0).sort((a,b)=>b.score-a.score).slice(0,4).map(({x})=>x.kind+" · "+x.name+" — "+(x.kind==="هدف"&&Number.isFinite(x.progress)?x.progress+"٪ "+(x.step?"الخطوة الجاية "+x.step+" · ":""):"")+x.desc);
+    const text=" "+key75(message)+" ";
+    const has=key=>key&&text.includes(" "+key+" ");
+    const matches=[],groups=new Map();
+    for(const fact of facts){
+      const key=fact.kind+":"+key75(fact.name);
+      if(!groups.has(key))groups.set(key,[]);
+      groups.get(key).push(fact);
+    }
+    for(const group of groups.values()){
+      const first=group[0],exact=has(key75(first.name));
+      if(!exact&&(first.kind==="شخص"||group.length>1))continue;
+      let fact=first;
+      if(group.length>1){
+        const tagged=group.filter(x=>has(key75(x.name+" "+(x.tag||"")))&&x.tag);
+        if(tagged.length!==1){
+          const labels=group.filter(x=>!x.muted75).map(x=>x.tag||"بدون علامة");
+          if(labels.length>1)matches.push({score:30,line:"اسم مكرر: "+first.name+" · "+labels.join(" أو ")});
+          continue;
+        }
+        fact=tagged[0];
+      }
+      if(fact.muted75)continue;
+      const words=new Set(key75(fact.desc).split(" "));
+      const score=exact?20:[...words].filter(w=>w.length>=4&&has(w)&&!["عندي","عشان","شلون","اليوم","احب","ابي","اللي","والله","عليك","شنو","تذكرين"].includes(w)).length;
+      if(!score)continue;
+      const progress=fact.kind==="هدف"&&Number.isFinite(fact.progress)?fact.progress+"٪ "+(fact.step?"الخطوة الجاية "+fact.step+" · ":""):"";
+      matches.push({score,line:fact.kind+" · "+fact.name+(fact.tag?" ("+fact.tag+")":"")+" — "+progress+fact.desc});
+    }
+    return matches.sort((a,b)=>b.score-a.score).slice(0,4).map(x=>x.line);
+  }
+  function key75(value=""){
+    return String(value).toLowerCase().replace(/[أإآ]/g,"ا").replace(/[ة]/g,"ه")
+      .replace(/[\u064B-\u065Fـ]/g,"").replace(/[^\p{L}\p{N}]+/gu," ").trim();
   }
   function context50(message=""){
     const s=state();if(!s)return [];
