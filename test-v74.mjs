@@ -52,13 +52,27 @@ class El{
  focus(){}
  showModal(){this.open=true}
  close(){this.open=false;this.onclose?.()}
- getContext(){return {beginPath(){},lineTo(){},stroke(){}}}
+ checkValidity(){return true}
+ getContext(){return {clearRect(){},fillText(){},fillRect(){},beginPath(){},lineTo(){},stroke(){}}}
 }
 const mockDoc={body:new El("body"),createElement:s=>new El(s),querySelector:t=>t.includes("textarea")?null:new El(t),addEventListener(){}};
 const w={BellaContext:{personalScope:()=>"guest"},addEventListener(){}};
 vm.runInNewContext(code,{document:mockDoc,window:w,Option:class{constructor(name,v){this.value=v??name}},localStorage:{getItem:()=>null},clearInterval});
 const nav=dom.find(x=>x.tag==="select");
-assert.equal(nav.children.length,13);
+assert.equal(nav.children.length,17);
 for(let i=0;i<nav.children.length;i++){nav.selectedIndex=i;nav.onchange()}
 assert.ok(w.BellaLocal74.open("مثال"));
-console.log("All 13 studio pages mounted in simulated DOM; preferences isolated");
+console.log("All 17 studio pages mounted in simulated DOM; preferences isolated");
+const timed=u.schedule(graph,new Map([["جمع",3],["تحليل",2],["تسليم",1],["صور",2]]),5);
+assert.equal(timed.span,6);assert.equal(timed.margin,-1);assert.equal(timed.rows.find(x=>x.k==="صور").slack,3);
+for(let q=0;q<2;q++){
+ assert.equal(u.jk(q,0,0),q);assert.equal(u.jk(q,1,1),1-q);
+ assert.equal(u.jk(q,1,0),1);assert.equal(u.jk(q,0,1),0);
+}
+const flowNames=["logic","debate","proof","sources","query","buy","project","day","negotiate","habit","reflection","tutor","student","course","slides","panel","trace","reviewcode","letter","paper","parallel","spot","ideate","story"];
+for(const name of flowNames){
+ assert.ok(src.includes('value="'+name+'"'),name);
+ assert.ok(workspaceInstruction({task:name}).length>180,name);
+}
+assert.equal(workspaceInstruction({task:"unknown",scope:"single",joke:"evil"}),"");
+console.log("24 additional task modes connected to trusted instructions");

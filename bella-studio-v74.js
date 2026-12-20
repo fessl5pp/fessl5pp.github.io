@@ -116,6 +116,111 @@ function localAnswer(query,facts){
  if(next&&next.score>best.score-.09&&facts[best.i].a!==facts[next.i].a)return {ask:[facts[best.i].q,facts[next.i].q]};
  return {answer:facts[best.i].a,source:facts[best.i].q,score:best.score};
 }
+function schedule(graph,durations,deadline){
+ const {order,adj}=graph;
+ const all=order.flat(),start=new Map(all.map(k=>[k,0])),late=new Map();
+ let span=0;
+ for(const k of all){
+   const d=durations.get(k);if(!Number.isFinite(d)||d<=0||d>10000)throw Error("راجع مدة "+k);
+   const end=start.get(k)+d;span=Math.max(span,end);
+   for(const n of adj.get(k))start.set(n,Math.max(start.get(n),end));
+ }
+ for(const k of all.slice().reverse()){
+   const children=[...adj.get(k)];
+   late.set(k,(children.length?Math.min(...children.map(c=>late.get(c))):span)-durations.get(k));
+ }
+ return {span,margin:deadline-span,rows:all.map(k=>({k,at:start.get(k),slack:late.get(k)-start.get(k),end:durations.get(k)+start.get(k)}))};
+}
+function jk(q,j,k){return j&&k?1-q:j?1:k?0:q;}
+function flip(){
+ note("تتغيّر الحالة عند الحافة الصاعدة. العداد الثنائي المستقل يزيد مرة بكل نبضة ويلتف بعد ١٥.");
+ const inputs=["J","K"].map(name=>{const s=field(name,"select");for(const x of [0,1])s.add(new Option(String(x),String(x)));return s});
+ const state=output(),log=output();let q=0,clock=0,records=[];
+ function draw(){
+  const j=+inputs[0].value,k=+inputs[1].value;
+  state.textContent="Q = "+q+"   ·   Q′ = "+(1-q)+"\nالنبضة الجاية · "+jk(q,j,k)+" · "+["حفظ الحالة","تصفير","ضبط إلى ١","عكس الحالة"][2*j+k]+"\nالعدّاد · "+(clock%16).toString(2).padStart(4,"0");
+  log.textContent=records.slice(-12).join("\n");
+ }
+ inputs.forEach(s=>s.onchange=draw);
+ function pulse(){
+   const j=+inputs[0].value,k=+inputs[1].value,next=jk(q,j,k);
+   records.push(++clock+" · J="+j+" K="+k+"   "+q+" → "+next);
+   q=next;draw();
+ }
+ log.dir="ltr";
+ run("نبضة ↑",pulse);
+ run("٨ نبضات عشوائية",()=>{for(let i=0;i<8;i++){inputs.forEach(s=>s.value=String(Math.floor(Math.random()*2)));pulse()}});
+ run("نزّل السجل",()=>save("JK.txt",records.join("\n")));
+ run("تصفير",()=>{clock=q=0;records=[];draw()});
+ draw();
+}
+function electric(){
+ note("تجربة حسابية لمقاومتين مثاليتين. غيّر التوصيل وشوف أثره على التيار وقراءة كل مقاومة.");
+ const type=field("التوصيل","select");type.add(new Option("توالي","series"));type.add(new Option("توازي","parallel"));
+ const r=[["جهد المصدر V",12],["R1 Ω",1000],["R2 Ω",2000]].map(([label,value])=>field(label,"input",{type:"number",min:1,max:100000,step:1,value}));
+ const output1=output(),meter=node(body,"canvas",null,{width:480,height:168});
+ function draw(){
+   const ctx=meter.getContext("2d");ctx.clearRect(0,0,480,168);
+   if(!r.every(x=>x.value&&x.checkValidity())){output1.textContent="أدخل أعدادًا صحيحة من ١ إلى ١٠٠٠٠٠.";return;}
+   const [v,a,b]=r.map(x=>+x.value),series=type.value==="series";
+   const total=series?a+b:a*b/(a+b),current=v/total;
+   const ua=series?a*current:v,ub=series?b*current:v;
+   const f=x=>Number(x.toPrecision(5));
+   output1.textContent="المقاومة المكافئة "+f(total)+" Ω\nالتيار الكلي "+f(current*1000)+" mA\nR1 · "+f(ua)+" V · "+f(1000*ua/a)+" mA\nR2 · "+f(ub)+" V · "+f(1000*ub/b)+" mA\nالقدرة "+f(v*current)+" W";
+   const p1=ua*ua/a,p2=ub*ub/b;
+   ctx.font="18px sans-serif";ctx.textAlign="left";ctx.direction="ltr";
+   [p1,p2].forEach((p,i)=>{ctx.fillStyle=i?"#c4afff":"#93ebcf";ctx.fillText("R"+(i+1)+"   "+f(p)+" W",8,26+i*74);ctx.fillRect(8,36+i*74,455*p/(p1+p2),22)});
+ }
+ r.forEach(x=>x.oninput=draw);type.onchange=draw;draw();
+}
+function quiz(){
+ let attempted=0,points=0;
+ const out=output();
+ function ask(){
+  out.replaceChildren();const r=1+Math.floor(Math.random()*10),i=1+Math.floor(Math.random()*8),v=r*i;
+  const id=attempted%3;
+  const [question,answer,formula]=[
+   ["فرق الجهد "+v+" V والمقاومة "+r+" Ω. جم التيار بالأمبير؟",i,"I = V ÷ R"],
+   ["التيار "+i+" A والمقاومة "+r+" Ω. جم الجهد بالفولت؟",v,"V = I × R"],
+   ["الجهد "+v+" V والتيار "+i+" A. جم المقاومة بالأوم؟",r,"R = V ÷ I"]
+  ][id];
+  node(out,"p","صح "+points+" من "+attempted+"\n"+question);
+  const x=node(out,"input",null,{inputMode:"numeric",placeholder:"رقم فقط",maxLength:6});
+  const b=button(out,"تحقّق",()=>{
+   if(!/^\d+$/.test(digits(x.value.trim())))return;
+   b.disabled=x.disabled=true;attempted++;const ok=+digits(x.value.trim())===answer;if(ok)points++;
+   node(out,"p",(ok?"صح عليك!":"راجع القانون")+"\n"+formula+" = "+answer+"\nالنتيجة "+points+" من "+attempted);
+   button(out,"مسألة ثانية",ask);
+  });
+ }
+ ask();
+}
+function board(){
+ const text=field("كل سطر مسار، افصل المهام بعلامة >","textarea",{maxLength:3000,dir:"ltr",rows:4,value:"بحث > كتابة > مراجعة > تسليم\nتصميم > مراجعة"});
+ const days=field("الأيام المتاحة","input",{type:"number",min:1,max:10000,value:10});
+ const fields=node(body,"div"),out=output();
+ function build(){
+   fields.replaceChildren();out.replaceChildren();
+   const g=network(text.value),durations=new Map();
+   function update(){
+     try{
+       if(!days.value||!days.checkValidity())throw Error("راجع عدد الأيام.");
+       const {span,margin,rows}=schedule(g,durations,+days.value);
+       out.textContent="المدة الدنيا "+span+" يوم · "+(margin<0?"تأخير ":"احتياط ")+Math.abs(margin)+" يوم\nالمهام الحرجة ● بلا هامش تأخير داخلي";
+       for(const r of rows)node(out,"p",(r.slack?"":"● ")+r.k+" · يبدأ بعد "+r.at+" يوم · ينتهي بعد "+r.end+" · هامش "+Number(r.slack.toFixed(3)));
+     }catch(e){out.textContent=e.message;}
+   }
+   for(const key of g.order.flat()){
+     const row=node(fields,"label",key+" · أيام");
+     const n=node(row,"input",null,{type:"number",min:1,max:10000,value:1});durations.set(key,1);
+     n.oninput=()=>{durations.set(key,n.checkValidity()?+n.value:0);update()};
+   }
+   text.oninput=()=>{fields.replaceChildren();out.textContent="اضغط إعادة البناء بعد تغيير المهام.";days.oninput=null;};
+   days.oninput=update;update();
+ }
+ run("إعادة البناء بمدة يوم لكل مهمة",build);build();
+}
+
 const host=document.querySelector("#lab73");
 if(!host)return;
 const node=(parent,tag,text,props={})=>{
@@ -578,7 +683,7 @@ window.addEventListener("load",()=>{
 });
 document.addEventListener("visibilitychange",()=>document.body.classList.toggle("b74-away",document.hidden));
 
-const pages=[["علّمني وجاوبني",teach],["البحث والتلخيص في الملفات",documents],["الجداول والبيانات",numbers],["الألوان والمقارنة وإخفاء التفاصيل",photos],["خريطة الاعتماد بين المهام",graph],["مراجعة حسب الثقة",practice],["جلسة تركيز",focus],["الكتابة ومقارنة النسخ",writing],["العادات الأسبوعية",habits],["تنزيل المحادثة",tracker],["تخصيص الشاشة",accessibility],["تحدّي اللهجة الكويتية",game],["تقسيم الفرق والنقاط",teams]];
+const pages=[["علّمني وجاوبني",teach],["البحث والتلخيص في الملفات",documents],["الجداول والبيانات",numbers],["الألوان والمقارنة وإخفاء التفاصيل",photos],["خريطة الاعتماد بين المهام",graph],["مراجعة حسب الثقة",practice],["جلسة تركيز",focus],["الكتابة ومقارنة النسخ",writing],["العادات الأسبوعية",habits],["تنزيل المحادثة",tracker],["تخصيص الشاشة",accessibility],["تحدّي اللهجة الكويتية",game],["تقسيم الفرق والنقاط",teams],["المسار الحرج ووقت التسليم",board],["محاكاة قلاب JK والعدّاد",flip],["التوالي والتوازي",electric],["تدريب قانون أوم",quiz]];
 for(const [name] of pages)nav.add(new Option(name));
 nav.onchange=render;
 })();
