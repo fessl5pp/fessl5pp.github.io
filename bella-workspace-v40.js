@@ -231,7 +231,7 @@
     deck=rows;total=deck.length;attempts=0;stage(true);render();
   };
   q("[data-clear]").onclick=()=>{edit(); source.value="";};
-function react50(state,text,now,enabled=true){
+function react50(state,text,now,enabled=true,address="auto"){
   const t=String(text).toLowerCase().replace(/[أإآ]/g,"ا").replace(/ة/g,"ه").replace(/[ً-ْـ]/g,"").replace(/[!؟،,.?]+/g," ").replace(/\s+/g," ").trim();
   const urgent=/طوارئ|طارئ|اسعاف|انتح|اذي نفسي|اموت|اختنق|اتنفس|نزيف|حريق|اغتصاب|استغاث|ساعدني بسرعه|الحقني|خطر|اغمي|جرعه|طبيب|الم صدر|emergency|suicid|self.harm|overdose|911|112|999|danger|can't breathe|kill myself|امسح.*ذاكر|انس[ي]? كل شي/.test(t);
   if(!enabled){state.hits=state.until=state.last=0;return null;}
@@ -249,7 +249,8 @@ function react50(state,text,now,enabled=true){
     state.hits=state.last=0;
     return null;
   }
-  const insult=/^(?:(?:يا *)?بيلا )?(?:انتي? )?(?:يا *)?(?:غبيه|غبي|حماره|حمار|تافهه|فاشله|زباله|انقلعي?|تقلعي?|اخرسي|كلبه?|سخيفه|غثيثه|سامجه?|كلي تبن|طقي راسج)(?:$| (?:انتي|انت|يا بيلا|بيلا|والله|حيل)$)/.test(t.replace(/(.)\1{2,}/gu,"$1"));
+  const clean=t.replace(/(.)\1{2,}/gu,"$1");
+  const insult=/^(?:(?:يا *)?بيلا )?(?:انتي? )?(?:يا *)?(?:غبيه|غبي|حماره|حمار|تافهه|فاشله|زباله|انقلعي?|تقلعي?|اذلفي?|اخرسي|كلبه?|سخيفه|غثيثه|سامجه?|كلي تبن|طقي راسج)(?:$| (?:انتي|انت|يا بيلا|بيلا|والله|حيل)$)/.test(clean);
   const joking=state.jokedAt && now>=state.jokedAt && now-state.jokedAt<60000;
   state.jokedAt=0;
   if(!insult || joking){
@@ -259,10 +260,16 @@ function react50(state,text,now,enabled=true){
   state.last=now;
   state.hits=(state.hits||0)+1;
   if(state.hits<3){
-    const lines=state.hits===2
-      ? ["نفس الأسطوانة؟ خلاص حفظناها.","إي سمعناها، ماكو شي يديد؟","خلاص عاد، حتى بالسب ماكو إبداع؟"]
-      : /اخرسي|انقلع|تقلع/.test(t)
-        ? ["بعد شنو من أوامر حضرتك؟","شكو؟ أسكت متى ما أبي، مو على كيفك."]
+    const leave=/انقلع|تقلع|اذلف/.test(clean);
+    const mirror=address==="neutral" ? "الباب مفتوح، منو ماسك أحد؟"
+      : address==="female" ? (/اذلف/.test(clean)?"إنتي اللي اذلفي!":"إنتي اللي انقلعي!")
+      : (/اذلف/.test(clean)?"إنت اللي اذلف!":"إنت اللي انقلع!");
+    const lines=leave
+      ? [mirror,"أنا أنقلع؟ الباب وراك!","أنا قاعدة، واللي مو عاجبه يذلف."]
+      : /اخرسي/.test(clean)
+        ? ["شكو؟ أسكت متى ما أبي، مو على كيفك.","منو قال إنّك تتحكّم بلساني؟"]
+      : state.hits===2
+        ? ["نفس الأسطوانة؟ خلاص حفظناها.","إي سمعناها، ماكو شي يديد؟","خلاص عاد، حتى بالسب ماكو إبداع؟"]
         : /غبي|حمار/.test(t)
           ? ["آخر من يتكلّم عن الذكاء إنت!","وي، شوف منو يتكلّم عن الغباء!","الظاهر كل واحد يشوف الناس بعين طبعه."]
           : ["هذي أقوى وحدة عندك؟ وي، فشلة.","من زين هالحچي عاد!","عبالك جذي حرقت أعصابي؟ يضحّك."];
@@ -468,7 +475,7 @@ function react50(state,text,now,enabled=true){
   function observe50(text){
     const s=state();if(!s)return null;
     if(/^(?:انسي? كل شي[ء]?|امسحي? (?:ذاكرتج|الذاكر[هة]))[.!؟]*$/.test(norm(text).trim()))forget();
-    const result=window.BellaFiles71?.pending ? null : react50(s,text,Date.now(),remoteTemper&&s.temper!==false);
+    const result=window.BellaFiles71?.pending ? null : react50(s,text,Date.now(),remoteTemper&&s.temper!==false,window.BellaUI?.getSettings?.()?.address);
     if(!result && s.adapt && settings().scope==="auto"){
       remember60(s,text);
       for(const [name,re] of [["الدراسة",/اختبار|محاضره|دكتور|درس|جامعه/],["الكهرباء",/دائره|فولت|اوم|مقاومه|هندسه/],["الألعاب",/لعبه|ماين كرافت|روبلكس|قيم/],["السيارات",/سياره|كامري|لكزس/],["البرمجة",/برمجه|كود|تطبيق|github/],["الإنجليزي",/انجليزي|انقليزي|ترجم/]]){

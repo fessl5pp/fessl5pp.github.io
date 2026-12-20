@@ -114,3 +114,29 @@ console.log("V71 context, relevance, media and silent mode and simulated model f
 assert.match(voice("يا حمارة"),/حادّة وواثقة/);
 assert.match(voice("يا بيلا، يا غبية",user("يا حمارة"),bot("هذي أقوى وحدة؟")),/كرّر السب/);
 for(const msg of ["غبي شنو معناها","قال لي يا حمار","انتي غلطانة","ردج غلط","ترجمي يا حمارة","يا حمارة أنا متضايق"])assert.doesNotMatch(voice(msg),/حادّة وواثقة|كرّر السب/);
+
+for (const msg of ["انقلعي","إذلفي","اذلف","تقلعي","يا بيلا، انقلعييي!"]) {
+  for(const address of ["male","female","neutral"]) {
+    for(const seed of [0,0.4,0.99]) {
+      const run=vm.runInNewContext(src.slice(src.indexOf('function react50'),src.indexOf('  const profile=document.createElement("details");'))+';react50',{Math:{random:()=>seed,floor:Math.floor}});
+      const state={};
+      const first=run(state,msg,1,true,address).reply;
+      const second=run(state,msg,2,true,address).reply;
+      assert.notEqual(first,second);
+      for(const reply of [first,second]){
+        assert.match(reply,/نقلع|ذلف|الباب/);
+        assert.doesNotMatch(reply,/سكت|لسان/);
+      }
+      assert.match(run(state,msg,3,true,address).reply,/خمس دقايق/);
+    }
+  }
+  assert.match(voice(msg),/ردّي على الطرد/);
+}
+assert.match(voice("اذلفي 😂"),/ردّي على الطرد/);
+assert.match(voice("اخرسي"),/الإسكات/);
+assert.doesNotMatch(react({},"اخرسي",10).reply,/الباب|ذلف|نقلع/);
+for(const msg of ["قالت لي انقلعي","انقلعي تعني اذهبي","اذلفي شنو معناها","ترجمي انقلعي"]){
+  assert.equal(react({},msg,10),null);
+  assert.doesNotMatch(voice(msg),/ردّي على الطرد/);
+}
+console.log("Kuwaiti dismissal and silence replies passed");
