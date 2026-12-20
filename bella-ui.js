@@ -264,8 +264,8 @@
           <select id="bellaAddressPreference" aria-label="صيغة المخاطبة" style="max-width:42%;padding:8px;border-radius:8px"><option value="auto">تلقائي</option><option value="male">ولد</option><option value="female">بنت</option><option value="neutral">محايد</option></select>
         </div>
         <div class="bella-setting-row">
-          <div class="bella-setting-copy"><b>لهجة بيلا معاك</b><span>خلّ بيلا تختار اللهجة حسب سوالفك، أو اخترها بنفسك.</span></div>
-          <select id="bellaDialectPreference" aria-label="اللهجة" style="max-width:42%;padding:8px;border-radius:8px"><option value="auto">تلقائي</option><option value="kuwaiti">كويتية</option><option value="saudi">سعودية</option><option value="iraqi">عراقية</option><option value="emirati">إماراتية</option><option value="gulf">خليجية</option><option value="egyptian">مصرية</option><option value="levantine">شامية</option><option value="moroccan">مغربية</option><option value="standard">فصحى</option></select>
+          <div class="bella-setting-copy"><b>لهجة بيلا معاك</b><span>بيلا تسولف بالكويتي. إذا تبي لهجة ثانية، اختَرها من هني.</span></div>
+          <select id="bellaDialectPreference" aria-label="اللهجة" style="max-width:42%;padding:8px;border-radius:8px"><option value="auto">الافتراضي (كويتية)</option><option value="kuwaiti">كويتية</option><option value="saudi">سعودية</option><option value="iraqi">عراقية</option><option value="emirati">إماراتية</option><option value="gulf">خليجية</option><option value="egyptian">مصرية</option><option value="levantine">شامية</option><option value="moroccan">مغربية</option><option value="standard">فصحى</option></select>
         </div>
         <div class="bella-settings-tools">
           <button id="bellaAccountSettings">👤 الحساب</button>

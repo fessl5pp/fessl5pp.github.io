@@ -6,8 +6,12 @@ const src=fs.readFileSync('bella-workspace-v40.js','utf8');
 const react=vm.runInNewContext(src.slice(src.indexOf('function react50'),src.indexOf('  const profile=document.createElement("details");'))+';react50');
 let s={};
 for(const t of ['ترجمي لي','ترجمي يا غبية','قالت انتي غبية','يا غبيه 😂','كلبي مريض','أنا زعلان'])assert.equal(react(s,t,100),null);
-assert.equal(react(s,'انتي غبية',1000),null);
-assert.equal(react(s,'يا حمارة',2000),null);
+const first=react(s,'انتي غبية',1000);
+const second=react(s,'يا حمارة',2000);
+assert.ok(first.angry && second.angry && first.reply && second.reply);
+assert.notEqual(first.reply,second.reply);
+for(const t of ['ياحمارة','يا بيلا، إنتي غبيييية!','انتي يا غبية','كلي تبن','طقي راسج','يا سامجة'])assert.ok(react({},t,1000).angry,t);
+for(const t of ['جوابج غلط','غبية شنو معناها','أنا غبي','قال لي يا حمارة','يا كلبتي','يا غبية ساعديني بسرعة','يا حمارة 😂'])assert.equal(react({},t,1000),null,t);
 assert.equal(s.hits,2);
 assert.equal(react(s,'ترجمي لي',2100),null);
 assert.equal(s.hits,0);
@@ -105,3 +109,8 @@ assert.equal(pick(facts,"السلام عليكم").length,0);
 assert.match(voice("الثاني"),/مرجع الكلمة/);
 assert.match(voice("قلت لج أبي الأحمر"),/الجواب المرفوض/);
 console.log("V71 context, relevance, media and silent mode and simulated model fallback passed");
+
+
+assert.match(voice("يا حمارة"),/حادّة وواثقة/);
+assert.match(voice("يا بيلا، يا غبية",user("يا حمارة"),bot("هذي أقوى وحدة؟")),/كرّر السب/);
+for(const msg of ["غبي شنو معناها","قال لي يا حمار","انتي غلطانة","ردج غلط","ترجمي يا حمارة","يا حمارة أنا متضايق"])assert.doesNotMatch(voice(msg),/حادّة وواثقة|كرّر السب/);

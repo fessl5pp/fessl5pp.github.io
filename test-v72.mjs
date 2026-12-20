@@ -55,6 +55,16 @@ await chat({message:"بيلا",attachment:file},403);
 assert.equal(requests.length,0);
 const response=await chat({message:"بيلا",history:[null,{role:"assistant",content:"هلا"}]});
 assert.equal(response.data.reply,"هلا فيصل");
+for(const message of ["وش تبغى الحين مره حلو كذا","عايز أعرف إزاي أتكلم كده دلوقتي","شو بدك تحكي معي كتير هيك"]){
+  await chat({message,audiencePreference:{dialect:"auto"}});
+  assert.match(requests.at(-1).instructions,/ثبّتي الكويتي/);
+}
+await chat({message:"يا حمارة"});
+assert.match(requests.at(-1).instructions,/حادّة وواثقة/);
+await chat({message:"شلونج",audiencePreference:{dialect:"iraqi"}});
+assert.match(requests.at(-1).instructions,/تكيّفي مع اللهجة العراقية/);
+assert.doesNotMatch(requests.at(-1).instructions,/ثبّتي الكويتي/);
+
 await chat({message:"بيلا",attachment:file,workspace:{scope:"single"},history:[{role:"user",content:"other"}]},200,true);
 assert.equal(requests.at(-1).input.length,1);
 assert.match(requests.at(-1).input[0].content[1].text,/الكهرباء/);

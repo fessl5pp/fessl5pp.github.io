@@ -249,7 +249,7 @@ function react50(state,text,now,enabled=true){
     state.hits=state.last=0;
     return null;
   }
-  const insult=/^(?:(?:يا )?بيلا )?(?:(?:انتي|انت|يا) )?(?:غبيه|غبي|حماره|حمار|تافهه|فاشله|زباله|انقلعي|انقلع|تقلعي|تقلع|اخرسي|يا كلبه|كلبه)(?:$| (?:انتي|انت|يا بيلا|بيلا|والله|حيل)$)/.test(t);
+  const insult=/^(?:(?:يا *)?بيلا )?(?:انتي? )?(?:يا *)?(?:غبيه|غبي|حماره|حمار|تافهه|فاشله|زباله|انقلعي?|تقلعي?|اخرسي|كلبه?|سخيفه|غثيثه|سامجه?|كلي تبن|طقي راسج)(?:$| (?:انتي|انت|يا بيلا|بيلا|والله|حيل)$)/.test(t.replace(/(.)\1{2,}/gu,"$1"));
   const joking=state.jokedAt && now>=state.jokedAt && now-state.jokedAt<60000;
   state.jokedAt=0;
   if(!insult || joking){
@@ -258,10 +258,20 @@ function react50(state,text,now,enabled=true){
   }
   state.last=now;
   state.hits=(state.hits||0)+1;
-  // Let the conversation model handle both turns before the optional pause.
-  if(state.hits<3)return null;
+  if(state.hits<3){
+    const lines=state.hits===2
+      ? ["نفس الأسطوانة؟ خلاص حفظناها.","إي سمعناها، ماكو شي يديد؟","خلاص عاد، حتى بالسب ماكو إبداع؟"]
+      : /اخرسي|انقلع|تقلع/.test(t)
+        ? ["بعد شنو من أوامر حضرتك؟","شكو؟ أسكت متى ما أبي، مو على كيفك."]
+        : /غبي|حمار/.test(t)
+          ? ["آخر من يتكلّم عن الذكاء إنت!","وي، شوف منو يتكلّم عن الغباء!","الظاهر كل واحد يشوف الناس بعين طبعه."]
+          : ["هذي أقوى وحدة عندك؟ وي، فشلة.","من زين هالحچي عاد!","عبالك جذي حرقت أعصابي؟ يضحّك."];
+    const options=lines.filter(line=>line!==state.lastRetort);
+    state.lastRetort=options[Math.floor(Math.random()*options.length)];
+    return {reply:state.lastRetort,angry:true};
+  }
   state.until=now+300000;
-  return {reply:"بس، خلّنا نروق خمس دقايق ونرد نسولف.",angry:true};
+  return {reply:"خلاص عاد، الثالثة ثابتة. مالي خلق هالسوالف، نكمّل عقب خمس دقايق.",angry:true};
 }
   const profile=document.createElement("details");
   profile.id="bellaPersonal50";
@@ -458,7 +468,7 @@ function react50(state,text,now,enabled=true){
   function observe50(text){
     const s=state();if(!s)return null;
     if(/^(?:انسي? كل شي[ء]?|امسحي? (?:ذاكرتج|الذاكر[هة]))[.!؟]*$/.test(norm(text).trim()))forget();
-    const result=react50(s,text,Date.now(),remoteTemper&&s.temper!==false);
+    const result=window.BellaFiles71?.pending ? null : react50(s,text,Date.now(),remoteTemper&&s.temper!==false);
     if(!result && s.adapt && settings().scope==="auto"){
       remember60(s,text);
       for(const [name,re] of [["الدراسة",/اختبار|محاضره|دكتور|درس|جامعه/],["الكهرباء",/دائره|فولت|اوم|مقاومه|هندسه/],["الألعاب",/لعبه|ماين كرافت|روبلكس|قيم/],["السيارات",/سياره|كامري|لكزس/],["البرمجة",/برمجه|كود|تطبيق|github/],["الإنجليزي",/انجليزي|انقليزي|ترجم/]]){
