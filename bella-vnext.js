@@ -192,6 +192,7 @@
   function messageText(node) {
     const c = node.cloneNode(true);
     c.querySelectorAll(".vnext-time,.source-row").forEach(x => x.remove());
+    c.querySelectorAll("br").forEach(br=>br.replaceWith("\n"));
     return (c.innerText || "").trim();
   }
 

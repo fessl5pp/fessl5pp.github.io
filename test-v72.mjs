@@ -247,3 +247,10 @@ assert.match(paused75.notice,/بالخانة/);
 assert.equal(btn75.disabled,false);
 assert.equal(paused75.window.__bellaSubmitBusy,false);
 console.log("Bella 75 list references, private name matching and paused drafts passed");
+const dom75={};
+vm.runInNewContext(pick("bella-vnext.js","function messageText(","function isLocalClearCommand(")+pick("bella-context.js","function cleanNodeText(","function observeMessages("),dom75);
+for(const parse of [dom75.messageText,dom75.cleanNodeText]){
+  let separator="";
+  const clone={querySelectorAll:s=>s==="br"?[{replaceWith:t=>{separator=t}}]:[],get innerText(){return "1. قهوة"+separator+"2. شاي"}};
+  assert.equal(parse({cloneNode:()=>clone}),"1. قهوة\n2. شاي");
+}

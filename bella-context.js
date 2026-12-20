@@ -195,6 +195,7 @@
     if (!node) return "";
     const copy = node.cloneNode(true);
     copy.querySelectorAll(".vnext-time,.source-row,.bella-error-actions").forEach(x => x.remove());
+    copy.querySelectorAll("br").forEach(br=>br.replaceWith("\n"));
     return (copy.innerText || copy.textContent || "").trim();
   }
 
