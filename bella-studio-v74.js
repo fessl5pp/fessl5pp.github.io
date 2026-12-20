@@ -221,6 +221,164 @@ function board(){
  run("إعادة البناء بمدة يوم لكل مهمة",build);build();
 }
 
+function expression74(source){
+ const t=source.replace(/\s/g,"").toUpperCase();
+ if(!t||t.length>120||/[^ABC01!&|^()]/.test(t))throw Error("استخدم A B C والرموز الموضّحة فقط.");
+ let pos=0;
+ function atom(){
+   const v=t[pos++];
+   if(v==="!")return ["NOT",atom()];
+   if(v==="("){const sub=parse(1);if(t[pos++]!==")")throw Error("راجع الأقواس.");return sub;}
+   if(["A","B","C","1","0"].includes(v))return v;
+   throw Error("ناقص مدخل أو قوس.");
+ }
+ function parse(min){
+   let a=atom();
+   const p={"|":1,"^":2,"&":3};
+   while(p[t[pos]]>=min){
+     const op=t[pos++];a=[{"|":"OR","&":"AND","^":"XOR"}[op],a,parse(p[op]+1)];
+   }
+   return a;
+ }
+ const tree=parse(1);
+ if(pos!==t.length)throw Error("راجع ترتيب العمليات.");
+ const gates=[];
+ function build(n){
+   if(typeof n==="string")return n;
+   const args=n.slice(1).map(build),name="G"+(gates.length+1);
+   gates.push({name,op:n[0],args});return name;
+ }
+ const output=build(tree);
+ const values=Array.from({length:8},(_,i)=>{
+   const m={A:i>>2,B:i>>1&1,C:i&1,0:0,1:1};
+   for(const {name,op,args} of gates){
+     const [a,b]=args.map(k=>m[k]);
+     m[name]=op==="NOT"?1-a:op==="OR"?a|b:op==="AND"?a&b:a^b;
+   }
+   return m[output];
+ });
+ const groups=[];
+ for(let mask=0;mask<8;mask++)for(let fixed=0;fixed<8;fixed++){
+   if((fixed&mask)!==fixed)continue;
+   const cells=values.flatMap((_,i)=>(i&mask)===fixed?[i]:[]);
+   if(cells.every(i=>values[i]))groups.push(cells);
+ }
+ const primes=groups.filter(g=>!groups.some(h=>h.length>g.length&&g.every(i=>h.includes(i))));
+ return {gates,output,values,primes};
+}
+function logicLab(){
+ note("ثلاثة مداخل. ! للنفي، & للتقاطع، ^ للاختلاف، | للاتحاد. الأولوية بهذا الترتيب أو غيّرها بالأقواس.");
+ const e=field("التعبير","input",{value:"(A & B) | (!A & C)",maxLength:120,dir:"ltr"});
+ const out=output();out.dir="ltr";
+ function solve(){
+   out.replaceChildren();const {gates,output,values,primes}=expression74(e.value);
+   const lines=gates.map(g=>g.name+" = "+g.op+"("+g.args.join(", ")+")");
+   lines.push("F = "+output,"","A B C  │ F",...values.map((v,i)=>i.toString(2).padStart(3,"0").split("").join(" ")+"  │ "+v),"","A \\ BC    00   01   11   10");
+   for(const a of [0,1])lines.push(a+"          "+[0,1,3,2].map(b=>values[a*4+b]).join("    "));
+   node(out,"pre",lines.join("\n"));node(out,"p","مجموعات الواحد القصوى في خريطة كارنوف بأرقام الخلايا من ٠ إلى ٧");
+   node(out,"pre",primes.map(g=>"{ "+g.join(", ")+" }").join("\n")||"F = 0");
+ }
+ run("احسب جدول الحقيقة والبوابات",solve);solve();
+}
+function mystery(){
+ const out=output();let n=0,correct=0,prev="";
+ const functions={AND:(x,y)=>x&y,OR:(x,y)=>x|y,XOR:(x,y)=>x^y,NAND:(x,y)=>1-(x&y),NOR:(x,y)=>1-(x|y),XNOR:(x,y)=>1-(x^y)};
+ function round(){
+   out.replaceChildren();const keys=Object.keys(functions).filter(x=>x!==prev);
+   prev=keys[Math.floor(Math.random()*keys.length)];const f=functions[prev];
+   node(out,"p","اكتشف البوابة من جدول الحقيقة");
+   const table=node(out,"pre","A  B  F\n"+[0,1,2,3].map(i=>[i>>1,i&1,f(i>>1,i&1)].join("  ")).join("\n"));table.dir="ltr";
+   const choices=node(out,"div");
+   for(const k of Object.keys(functions))button(choices,k,()=>{
+      n++;if(k===prev)correct++;
+      choices.remove();const mismatch=[0,1,2,3].find(i=>f(i>>1,i&1)!==functions[k](i>>1,i&1));
+      node(out,"p",mismatch===undefined?"صح عليك!":"الصح "+prev+" · جرّب "+(mismatch>>1)+" و "+(mismatch&1)+" وشوف الفرق.");
+      node(out,"p","نتيجتك "+correct+" من "+n);button(out,"جولة ثانية",round);
+   });
+ }
+ round();
+}
+function recipe(){
+ note("كل سطر قسم | مكوّن | كمية | وحدة. تُجمع الكميات المتطابقة بالاسم والوحدة والقسم.");
+ const a=field("تكفي كم شخص؟","input",{type:"number",min:1,max:1000,value:2});
+ const b=field("عدد الضيوف","input",{type:"number",min:1,max:1000,value:6});
+ const ingredients=field("مكوّنات الوصفات","textarea",{rows:6,maxLength:9000,value:"الخضار | خيار | ٢ | حبة\nالألبان | روب | ١ | علبة\nالخضار | خيار | ١ | حبة"});
+ const out=output();
+ run("احسب قائمة المشتريات",()=>{
+   out.replaceChildren();if(!a.value||!b.value||!a.checkValidity()||!b.checkValidity())throw Error("راجع عدد الأشخاص.");
+   const totals=new Map();
+   for(const row of ingredients.value.split("\n").filter(x=>x.trim())){
+     const cols=row.split("|").map(x=>x.trim()),[group,name,num,unit]=cols;
+     if(cols.length!==4||!group||!name||!unit||!Number.isFinite(+digits(num))||+digits(num)<=0)throw Error("راجع السطر "+row);
+     const key=[group,name,unit].join("|");totals.set(key,(totals.get(key)||0)+Number(digits(num))*b.value/a.value);
+   }
+   let group="";
+   for(const key of [...totals.keys()].sort((x,y)=>x.localeCompare(y,"ar"))){
+     const [section,name,unit]=key.split("|");if(group!==section){group=section;node(out,"p",section);}
+     const label=node(out,"label",name+" · "+Number(totals.get(key).toFixed(3))+" "+unit);label.style.display="block";
+     const check=node(label,"input",null,{type:"checkbox"});check.onchange=()=>label.style.textDecoration=check.checked?"line-through":"none";
+   }
+ });
+ run("تنزيل القائمة",()=>{if(out.innerText)save("Shopping.txt",out.innerText)});
+}
+function plans(){
+ const title=field("المحاضرة","input",{maxLength:70,placeholder:"ET 131"});
+ const date=field("أول موعد","input",{type:"date"});
+ const start=field("الوقت بالكويت","input",{type:"time",value:"09:00"});
+ const duration=field("المدة بالدقائق","input",{type:"number",min:1,max:600,value:50});
+ const count=field("عدد الأسابيع","input",{type:"number",min:1,max:52,value:12});
+ const omit=field("تواريخ مستثناة بصيغة YYYY-MM-DD، كل تاريخ بسطر","textarea",{rows:3,maxLength:800});
+ const out=output(),entries=[];
+ run("أضف للمعاينة",()=>{
+  if(!title.value.trim()||!date.value||!start.value||!duration.value||!duration.checkValidity()||!count.value||!count.checkValidity())throw Error("راجع العنوان والتاريخ والوقت والمدة.");
+  const skip=omit.value.split("\n").map(s=>s.trim()).filter(Boolean);
+  if(skip.some(d=>!/^\d{4}-\d\d-\d\d$/.test(d)||!Number.isFinite(Date.parse(d))||new Date(d).toISOString().slice(0,10)!==d))throw Error("راجع تواريخ الاستثناءات.");
+  const first=Date.parse(date.value+"T"+start.value+"+03:00"),pending=[];
+  for(let i=0;i<+count.value;i++){
+   const t=first+i*604800000,end=t+duration.value*60000;
+   const label=new Date(t+10800000).toISOString().slice(0,16).replace("T"," ");
+   if(skip.includes(label.slice(0,10)))continue;
+   const conflict=entries.find(x=>x.t<end&&x.end>t);
+   if(conflict)throw Error("تداخل مع "+conflict.name+" يوم "+label+"، ما انضافت هالمجموعة.");
+   pending.push({name:title.value.trim(),t,end,label});
+  }
+  if(!pending.length||entries.length+pending.length>300)throw Error("تأكد إن فيه موعد واحد على الأقل والحد ٣٠٠ موعد.");
+  entries.push(...pending);draw();
+ });
+ function draw(){
+   entries.sort((a,b)=>a.t-b.t);out.replaceChildren();
+   for(const e of entries){
+     const row=node(out,"p",e.name+"\nالكويت "+e.label+"\nUTC "+new Date(e.t).toISOString().slice(0,16).replace("T"," "));
+     button(row,"إزالة",()=>{entries.splice(entries.indexOf(e),1);draw()});
+   }
+ }
+ run("تنزيل التقويم",()=>{
+    if(!entries.length)throw Error("أضف موعدًا للمعاينة.");
+    const dt=t=>new Date(t).toISOString().replace(/[:-]/g,"").split(".")[0]+"Z";
+    const lines=["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//Bella//Class//AR"];
+    for(const e of entries)lines.push("BEGIN:VEVENT","UID:"+e.t+"@bella.local","DTSTAMP:"+dt(Date.now()),"DTSTART:"+dt(e.t),"DTEND:"+dt(e.end),"SUMMARY:"+e.name.replace(/([\\,;])/g,"\\$1"),"END:VEVENT");
+    lines.push("END:VCALENDAR","");save("Bella-class.ics",lines.join("\r\n"),"text/calendar;charset=utf-8");
+ });
+}
+function report(){
+ const total=field("الحد المطلوب للكلمات","input",{type:"number",value:800,min:1,max:100000});
+ const sections=field("قسم | وزن نسبي | الطالب","textarea",{maxLength:4000,rows:6,value:"مقدمة | ١ | الأول\nتطبيقات | ٤ | الثاني\nنتائج | ٣ | الثالث\nخاتمة | ١ | الرابع"});
+ const out=output();
+ run("وزّع الكلمات",()=>{
+   const rows=sections.value.split("\n").filter(x=>x.trim()).map(x=>x.split("|").map(y=>y.trim()));
+   if(!total.value||!total.checkValidity()||!rows.length||rows.some(r=>r.length!==3||!r[0]||!r[2]||!/^\d{1,5}$/.test(digits(r[1]))||!+digits(r[1])))throw Error("أدخل أسماء الأقسام والأعضاء وأوزان صحيحة موجبة.");
+   const sum=rows.reduce((s,r)=>s+(+digits(r[1])),0);let sofar=0,words=0;
+   const people=new Map();out.replaceChildren();
+   for(const [label,w,name] of rows){
+    sofar+=+digits(w);const target=Math.round(sofar*total.value/sum);
+    node(out,"p",label+" · "+name+" · "+(target-words)+" كلمة");
+    people.set(name,(people.get(name)||0)+target-words);words=target;
+   }
+   node(out,"b","مجموع كل عضو");for(const [k,v] of people)node(out,"p",k+" · "+v);
+ });
+ run("تنزيل التقسيم",()=>{if(out.innerText)save("Bella-report.txt",out.innerText)});
+}
+
 const host=document.querySelector("#lab73");
 if(!host)return;
 const node=(parent,tag,text,props={})=>{
@@ -683,7 +841,7 @@ window.addEventListener("load",()=>{
 });
 document.addEventListener("visibilitychange",()=>document.body.classList.toggle("b74-away",document.hidden));
 
-const pages=[["علّمني وجاوبني",teach],["البحث والتلخيص في الملفات",documents],["الجداول والبيانات",numbers],["الألوان والمقارنة وإخفاء التفاصيل",photos],["خريطة الاعتماد بين المهام",graph],["مراجعة حسب الثقة",practice],["جلسة تركيز",focus],["الكتابة ومقارنة النسخ",writing],["العادات الأسبوعية",habits],["تنزيل المحادثة",tracker],["تخصيص الشاشة",accessibility],["تحدّي اللهجة الكويتية",game],["تقسيم الفرق والنقاط",teams],["المسار الحرج ووقت التسليم",board],["محاكاة قلاب JK والعدّاد",flip],["التوالي والتوازي",electric],["تدريب قانون أوم",quiz]];
+const pages=[["علّمني وجاوبني",teach],["البحث والتلخيص في الملفات",documents],["الجداول والبيانات",numbers],["الألوان والمقارنة وإخفاء التفاصيل",photos],["خريطة الاعتماد بين المهام",graph],["مراجعة حسب الثقة",practice],["جلسة تركيز",focus],["الكتابة ومقارنة النسخ",writing],["العادات الأسبوعية",habits],["تنزيل المحادثة",tracker],["تخصيص الشاشة",accessibility],["تحدّي اللهجة الكويتية",game],["تقسيم الفرق والنقاط",teams],["المسار الحرج ووقت التسليم",board],["محاكاة قلاب JK والعدّاد",flip],["التوالي والتوازي",electric],["تدريب قانون أوم",quiz],["المنطق وخريطة كارنوف",logicLab],["اكتشف البوابة",mystery],["الوصفات والتسوّق",recipe],["تقويم المحاضرات",plans],["تقسيم التقرير",report]];
 for(const [name] of pages)nav.add(new Option(name));
 nav.onchange=render;
 })();

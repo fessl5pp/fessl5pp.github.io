@@ -104,3 +104,4 @@
 .b74-study #win :is(.quick-suggestions,[onclick="openBellaActivities()"]){display:none!important}
 .b74-private.b74-away :is(#win,#studio74,#lab73,#crop73,#bw40panel){filter:blur(24px);visibility:hidden!important}
 .b74-calm #win *,.b74-calm #bw40panel *{animation:none!important;transition:none!important;scroll-behavior:auto!important}
+#studio74 pre{max-width:100%;overflow:auto;line-height:1.55;direction:ltr;text-align:left}

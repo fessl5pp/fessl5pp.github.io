@@ -59,10 +59,10 @@ const mockDoc={body:new El("body"),createElement:s=>new El(s),querySelector:t=>t
 const w={BellaContext:{personalScope:()=>"guest"},addEventListener(){}};
 vm.runInNewContext(code,{document:mockDoc,window:w,Option:class{constructor(name,v){this.value=v??name}},localStorage:{getItem:()=>null},clearInterval});
 const nav=dom.find(x=>x.tag==="select");
-assert.equal(nav.children.length,17);
+assert.equal(nav.children.length,22);
 for(let i=0;i<nav.children.length;i++){nav.selectedIndex=i;nav.onchange()}
 assert.ok(w.BellaLocal74.open("مثال"));
-console.log("All 17 studio pages mounted in simulated DOM; preferences isolated");
+console.log("All 22 studio pages mounted in simulated DOM; preferences isolated");
 const timed=u.schedule(graph,new Map([["جمع",3],["تحليل",2],["تسليم",1],["صور",2]]),5);
 assert.equal(timed.span,6);assert.equal(timed.margin,-1);assert.equal(timed.rows.find(x=>x.k==="صور").slack,3);
 for(let q=0;q<2;q++){
@@ -76,3 +76,9 @@ for(const name of flowNames){
 }
 assert.equal(workspaceInstruction({task:"unknown",scope:"single",joke:"evil"}),"");
 console.log("24 additional task modes connected to trusted instructions");
+assert.equal(u.expression74("A & B | !A & C").values.join(""),"01010011");
+assert.equal(u.expression74("A | !A").primes[0].length,8);
+assert.equal(u.expression74("A & !A").primes.length,0);
+assert.throws(()=>u.expression74("a & (b"));
+assert.throws(()=>u.expression74("abc()"));
+assert.deepEqual(Array.from(u.expression74("A ^ C").values),[0,1,0,1,1,0,1,0]);
