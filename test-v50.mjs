@@ -140,3 +140,9 @@ for(const msg of ["قالت لي انقلعي","انقلعي تعني اذهبي
   assert.doesNotMatch(voice(msg),/ردّي على الطرد/);
 }
 console.log("Kuwaiti dismissal and silence replies passed");
+for(const t of ["سكتي","اسكتي","سكّتي","بيلا، سكتي!","اخرسي"]){
+  assert.match(voice(t),/الإسكات/);
+  assert.match(react({},t,1000).reply,/سكت|سكّت/);
+}
+for(const t of ["سكتي شوي لو سمحتي","ليش سكتي؟","شنو يعني سكتي","سكتي 😂","قالت لي سكتي"])assert.equal(react({},t,1000),null);
+assert.doesNotMatch(voice("سكتي شوي لو سمحتي"),/الإسكات/);
