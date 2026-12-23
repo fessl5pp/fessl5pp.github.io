@@ -98,6 +98,11 @@
     return { token: session.access_token, userId };
   }
 
+  function isCurrentAccount(ctx) {
+    const token = readJson(SESSION_KEY, null)?.access_token;
+    return Boolean(ctx?.userId && token && jwtSubject(token) === ctx.userId);
+  }
+
   function headers(token, extra = {}) {
     return {
       apikey: SUPABASE_KEY,
@@ -190,11 +195,12 @@
   async function syncExactMemory(options = {}) {
     if (syncing) return false;
     const ctx = await authContext();
-    if (!ctx) return false;
+    if (!isCurrentAccount(ctx)) return false;
     syncing = true;
     try {
       const local = localMemory();
       let rows = await fetchRows(ctx);
+      if (!isCurrentAccount(ctx)) return false;
       const remoteByKey = new Map(rows.map(row => [String(row.memory_key || ""), row]));
       const tombstones = new Set(rows.filter(row => row.deleted_at).map(row => String(row.memory_key || "")));
       const snapshot = readJson(SNAPSHOT_KEY, null);
@@ -208,21 +214,26 @@
         else if (!priorKeys.has(key) && snapshot?.user_id !== ctx.userId) newlyLocal.push(text);
       }
       if (!rows.length && local.length) newlyLocal.push(...local);
+      if (!isCurrentAccount(ctx)) return false;
       if (newlyLocal.length) await upsertRows(ctx, newlyLocal, "bella");
 
       if (snapshot?.user_id === ctx.userId) {
         for (const key of priorKeys) {
           if (localByKey.has(key)) continue;
           const row = remoteByKey.get(key);
+          if (!isCurrentAccount(ctx)) return false;
           if (row && !row.deleted_at) await tombstoneKey(ctx, key);
         }
       }
 
+      if (!isCurrentAccount(ctx)) return false;
       rows = await fetchRows(ctx);
+      if (!isCurrentAccount(ctx)) return false;
       const finalActive = activeRows(rows).map(row => row.memory_text).slice(-MAX_MEMORY);
       setLocalMemory(finalActive);
       saveSnapshot(ctx.userId, finalActive);
       await patchLegacyProfileMemory(ctx, finalActive);
+      if (!isCurrentAccount(ctx)) return false;
       decorateOpenPanel(rows);
       return true;
     } catch (error) {
@@ -237,13 +248,15 @@
     const clean = cleanMemory(text);
     if (!clean) return false;
     const ctx = await authContext();
-    if (!ctx) return false;
+    if (!isCurrentAccount(ctx)) return false;
     try {
       await upsertRows(ctx, [clean], "user");
+      if (!isCurrentAccount(ctx)) return false;
       const next = uniqueMemory([...localMemory(), clean]);
       setLocalMemory(next);
       saveSnapshot(ctx.userId, next);
       await patchLegacyProfileMemory(ctx, next);
+      if (!isCurrentAccount(ctx)) return false;
       await syncExactMemory();
       return true;
     } catch (error) {
@@ -256,13 +269,15 @@
     const key = memoryKey(text);
     if (!key) return false;
     const ctx = await authContext();
-    if (!ctx) return false;
+    if (!isCurrentAccount(ctx)) return false;
     try {
       await tombstoneKey(ctx, key);
+      if (!isCurrentAccount(ctx)) return false;
       const next = localMemory().filter(item => memoryKey(item) !== key);
       setLocalMemory(next);
       saveSnapshot(ctx.userId, next);
       await patchLegacyProfileMemory(ctx, next);
+      if (!isCurrentAccount(ctx)) return false;
       decorateOpenPanel();
       return true;
     } catch (error) {
@@ -273,12 +288,14 @@
 
   async function clear() {
     const ctx = await authContext();
-    if (!ctx) return false;
+    if (!isCurrentAccount(ctx)) return false;
     try {
       await tombstoneAll(ctx);
+      if (!isCurrentAccount(ctx)) return false;
       setLocalMemory([]);
       saveSnapshot(ctx.userId, []);
       await patchLegacyProfileMemory(ctx, []);
+      if (!isCurrentAccount(ctx)) return false;
       decorateOpenPanel();
       return true;
     } catch (error) {
