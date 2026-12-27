@@ -7,22 +7,35 @@ const react=vm.runInNewContext(src.slice(src.indexOf('function react50'),src.ind
 let s={};
 for(const t of ['ترجمي لي','ترجمي يا غبية','قالت انتي غبية','يا غبيه 😂','كلبي مريض','أنا زعلان'])assert.equal(react(s,t,100),null);
 const first=react(s,'انتي غبية',1000);
-const second=react(s,'يا حمارة',2000);
-assert.ok(first.angry && second.angry && first.reply && second.reply);
-assert.notEqual(first.reply,second.reply);
+assert.ok(first.angry && first.minutes===5);
+assert.equal(s.until,301000);
+assert.equal(react(s,"يا حمارة",2000).silent,true);
+const restored=JSON.parse(JSON.stringify(s));
+const second=react(restored,'هم انتي حمارة',301000);
+assert.equal(second.minutes,15);
+assert.equal(restored.strike_count,2);
+assert.equal(restored.last_insult,"حماره");
+assert.equal(react(restored,"يا غبية",restored.until).minutes,30);
+assert.equal(react(restored,"غبية",restored.until).minutes,30);
+assert.match(react(restored,"آسف بيلا والله ما كان قصدي",restored.until).reply,/طوّفتها/);
+assert.equal(react(restored,"غبية",restored.until+1).minutes,5);
 for(const t of ['ياحمارة','يا بيلا، إنتي غبيييية!','انتي يا غبية','كلي تبن','طقي راسج','يا سامجة'])assert.ok(react({},t,1000).angry,t);
 for(const t of ['جوابج غلط','غبية شنو معناها','أنا غبي','قال لي يا حمارة','يا كلبتي','يا غبية ساعديني بسرعة','يا حمارة 😂'])assert.equal(react({},t,1000),null,t);
-assert.equal(s.hits,2);
-assert.equal(react(s,'ترجمي لي',2100),null);
-assert.equal(s.hits,0);
-for(const t of ['غبية','حمارة','انقلعي'])react(s,t,3000);
-assert.equal(s.until,303000);
-assert.equal(react(s,'مرحبا',302999).silent,true);
-assert.equal(react(s,'طارئ',302999),null);
-assert.equal(react({...s},'آسف',302999),null);
-assert.equal(react({...s},'متضايق',302999),null);
-assert.equal(react(s,'مرحبا',303000),null);
-assert.equal(react(s,'غبية',320000,false),null);
+assert.equal(react(s,"مرحبا",300999).silent,true);
+assert.equal(react(s,"طارئ",300999),null);
+assert.equal(react(s,"متضايق",300999),null);
+assert.equal(react(s,"آسف",300999).silent,true);
+assert.match(react({...s},"هلا بيلا شلونج؟",301000).reply,/بخاطري/);
+assert.match(react({...s},"شدعوة كنت أتغشمر!",301000).reply,/غشمرة/);
+assert.equal(react(s,"غبية",320000,false),null);
+for(const [text,min] of [["يا خبلة 😂",0],["مفهية",0],["يا خبلة",5],["شصلج ياحماره",5],["انقلعي",10],["إذلفي",10],["جب",15],["انطمي",15],["يا كلبة",15],["قليلة أدب",15],["يا وصخة",30],["يلعن أهلج",30],["يلعن مطير",30]]){
+ const state={},hit=react(state,text,500);
+ assert.equal(hit?.minutes||0,min,text);assert.ok(hit?.reply,text);
+ assert.equal(state.until||0,min?500+min*60000:0,text);
+}
+for(const text of ["قالي يا حمار","أنتي مو فاهمة قصدي","مو فاهمة","شصلج","ترجمي انقلعي","«يا حمارة»","ما فهمتيني","أهلج من وين","يمه أنا غبية","شصلج ياحماره شنو معناها؟"]){
+ const state={};assert.equal(react(state,text,100),null,text);assert.equal(state.until,undefined);
+}
 const plan={critic:{enabled:false},model:{tier:'luna'},cognition:{},task:{}};
 assert.equal(socialPlan50('ترجم ولخص واشرح',[],plan).plan.model.tier,'sol');
 assert.equal(socialPlan50('لا قصدي الثاني',[],plan).plan.critic.enabled,true);
@@ -118,16 +131,16 @@ for(const msg of ["غبي شنو معناها","قال لي يا حمار","ان
 for (const msg of ["انقلعي","إذلفي","اذلف","تقلعي","يا بيلا، انقلعييي!"]) {
   for(const address of ["male","female","neutral"]) {
     for(const seed of [0,0.4,0.99]) {
-      const run=vm.runInNewContext(src.slice(src.indexOf('function react50'),src.indexOf('  const profile=document.createElement("details");'))+';react50',{Math:{random:()=>seed,floor:Math.floor}});
+      const run=vm.runInNewContext(src.slice(src.indexOf('function react50'),src.indexOf('  const profile=document.createElement("details");'))+';react50',{Math:{random:()=>seed,floor:Math.floor,max:Math.max}});
       const state={};
       const first=run(state,msg,1,true,address).reply;
-      const second=run(state,msg,2,true,address).reply;
+      assert.equal(state.until,600001);const second=run(state,msg,state.until,true,address).reply;
       assert.notEqual(first,second);
       for(const reply of [first,second]){
         assert.match(reply,/نقلع|ذلف|الباب/);
         assert.doesNotMatch(reply,/سكت|لسان/);
       }
-      assert.match(run(state,msg,3,true,address).reply,/خمس دقايق/);
+      assert.equal(run(state,msg,state.until,true,address).minutes,30);
     }
   }
   assert.match(voice(msg),/ردّي على الطرد/);
@@ -152,8 +165,8 @@ assert.match(voice("مالها دخل"),/وين صار الخلط/);
 for(const [line,words] of [["يا فاشلة",/الغلط|الدليل/],["يا سامجة",/النكتة|دمك/],["كلي تبن",/بالعافية|عزيمتك/]])assert.match(react({},line,10).reply,words);
 for(const t of ["يا بيلا، أنا آسف","مو قصدي","كنت أتغشمر","لا تزعلين","كنت أطقطق"]){
   const paused={until:500,hits:3};
-  assert.equal(react(paused,t,100),null);
-  assert.equal(paused.until,0);
+  assert.equal(react(paused,t,100).silent,true);
+  assert.equal(paused.until,500);
   assert.match(voice(t),/تقبلي الاعتذار/);
 }
 for(const t of ["انقلعي شمعناتها؟","اذلفي شلون تنقال بالانجليزي؟","سكتي تعتبر سبة؟","يا حمارة قالتها لي"]){

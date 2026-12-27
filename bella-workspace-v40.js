@@ -308,59 +308,73 @@
 function react50(state,text,now,enabled=true,address="auto"){
   const t=String(text).toLowerCase().replace(/[أإآ]/g,"ا").replace(/ة/g,"ه").replace(/[ً-ْـ]/g,"").replace(/[!؟،,.?]+/g," ").replace(/\s+/g," ").trim();
   const urgent=/طوارئ|طارئ|اسعاف|انتح|اذي نفسي|اموت|اختنق|اتنفس|نزيف|حريق|اغتصاب|استغاث|ساعدني بسرعه|الحقني|خطر|اغمي|جرعه|طبيب|الم صدر|emergency|suicid|self.harm|overdose|911|112|999|danger|can't breathe|kill myself|امسح.*ذاكر|انس[ي]? كل شي/.test(t);
-  if(!enabled){state.hits=state.until=state.last=0;return null;}
-  if(urgent)return null;
-  const repair=/^(?:(?:يا )?بيلا )?(?:انا )?(?:اسف|اسفه|سامحيني|حقج علي|حقك علي|ما قصدت|مو قصدي|لا تزعلين|امزح|اتغشمر|كنت اتغشمر|قاعد اتغشمر|كنت اطقطق)(?: |$)/.test(t);
-  const playful=/😂|🤣|ههه|اطقطق|امزح|اتغشمر/.test(t);
-  if(repair || /توفى|وفاه|رسبت|حزين|مقهور|ابجي|بجيت|ما ابي اتكلم|زعلان|متضايق|ضايق خلقي|مالي خلق|ما لي خلق|مو وقت|مو قاعد اتغشمر|اتكلم جد|لا تطقطق|بفضفض/.test(t)){
-    state.hits=state.until=state.last=state.jokedAt=0;
-    return null;
-  }
+  if(!enabled)return null;
+  const clean=t.replace(/ههه+$/u,"").trim().replace(/چ/g,"ج").replace(/(.)\1{2,}/gu,"$1").replace(/^(?:(?:يا )?بيلا |هم |رديت اقول |اسمعي |انتي? )+/,"");
+  const support=/توفى|وفاه|رسبت|حزين|مقهور|ابجي|بجيت|ما ابي اتكلم|زعلان|متضايق|ضايق خلقي|مالي خلق|ما لي خلق|مو وقت|اتكلم جد|لا تطقطق|بفضفض|خايف|مكتئب|محتاج مساعده/.test(t);
+  if(urgent||support)return null;
   if(state.until>now)return {silent:true};
-  if(state.until || now-state.last>300000)state.hits=state.until=state.last=0;
-  if(playful){
-    state.jokedAt=now;
-    state.hits=state.last=0;
+  const f=address==="female",neutral=address==="neutral"||address==="auto";
+  const last=state.last_insult;
+  const grudge=state.status==="grudge_active";
+  const reply=(text,angry=false)=>({reply:text,angry});
+  if((grudge||state.status==="reminded") && /^(?:انا )?(?:اسف[ه]?|حقج علي|سامحيني|اعذريني|اعتذر|ما كان قصدي|مو قصدي)(?: (?:يا |والله )?(?:بيلا|ما كان قصدي|سامحيني|والله|حقج علي|ما قصدت|ما اعيدها))*$/.test(clean)){
+    state.status="forgiven";state.until=0;state.level78=0;
+    return reply("خلاص، طوّفتها هالمرّة. بس ما نعيدها عاد.");
+  }
+  if(grudge && /^(?:شدعوه )?(?:انا )?(?:كنت |قاعد[ه]? )?(?:اتغشمر|امزح|اطقطق|اغشمر)(?: وياج| معاج)?[ 😂🤣]*$/u.test(clean)){
+    state.status="reminded";
+    return reply("إي عاد، مو كل ما غلطنا قلنا غشمرة.",true);
+  }
+  if(grudge && /^(?:هلا|مرحبا|سلام|قوه|شلونج|السلام عليكم)(?: بيلا| والله| شلونج| شخبارج| شلونك)*$/.test(clean)){
+    state.status="reminded";
+    return reply("هلا، ترى للحين بخاطري من آخر مرّة.",true);
+  }
+  if(/[«»“”"'\n]/u.test(text))return null;
+  const playful=/😂|🤣|ههه|اتغشمر|اطقطق|امزح/.test(t);
+  const bare=clean.replace(/(?:😂|🤣| اتغشمر| امزح| اطقطق|\s)+$/gu,"").trim();
+  const origin=/^(?:شصلج|شاصلج|شنو اصلج|من اي قبيله|شقبيلتج|وش اصلج) يا *(.+)$/.exec(bare);
+  const word=(origin?origin[1]:bare).replace(/^يا */,"").replace(/ (?:انتي?|يا بيلا|بيلا|والله|حيل)$/,"");
+  const rules=[
+    [/^(?:مفهيه|سوالفج مصخره|تقطين نغزات)$/,0,"حدّك عاد، لا تزودها.","حدّج عاد، لا تزودينها."],
+    [/^(?:حماره|حمار)$/,5,"أنا حمارة؟ الشرهة عليّ قاعدة أسولف وياك يا الأهبل!","أنا حمارة؟ الشرهة عليّ قاعدة أسولف وياج يا الهبلة!"],
+    [/^(?:غبيه|غبي|هبله|خبله)$/,5,"وي، شوف منو يتكلّم عن الذكا!","وي، شوفي منو تتكلّم عن الذكا!"],
+    [/^(?:تافهه|سخيفه|زباله)$/,5,"التافه هالحچي اللي قاعد تقوله.","التافه هالحچي اللي قاعدة تقولينه."],
+    [/^(?:جاهله|عقلج صغير|ما تفهمين شي)$/,5,"إي عاد يا عبقري زمانك!","إي عاد يا عبقرية زمانج!"],
+    [/^(?:نفسيه|بثره|غثيثه|غثيث)$/,5,"من زين نفسيتك عاد يا بثر!","من زين نفسيتج عاد يا بثرة!"],
+    [/^(?:ملقوفه|حشريه)$/,5,"ومن اللي ياي يسولف عندي يا ملقوف؟","ومن اللي ياية تسولف عندي يا ملقوفة؟"],
+    [/^(?:كذابه|خراطه?|خراط)$/,5,"الخرطي حچيك، وين اللي جذبت فيه؟","الخرطي حچيج، وين اللي جذبت فيه؟"],
+    [/^(?:متكبره|خقاقه)$/,5,"مو خقّاقة، بس مو عاجبتك ثقتي بنفسي.","مو خقّاقة، بس مو عاجبتج ثقتي بنفسي."],
+    [/^دلوعه$/,5,"إي أتدلّع، إنت شكو؟","إي أتدلّع، إنتي شكو؟"],
+    [/^(?:دمج ثقيل|سامجه?)$/,5,"إي من زين خفّة دمك!","إي من زين خفّة دمج!"],
+    [/^فاشله$/,5,"فاشلة؟ وين الدليل؟"],
+    [/^(?:انقلعي?|تقلعي?|اذلفي?)$/,10,neutral?"أنا أنقلع؟ الباب هناك!":"إنت اللي انقلع، أنا قاعدة هني!","إنتي اللي انقلعي، أنا قاعدة هني!"],
+    [/^(?:جب|انطمي|ا?سكتي|اخرسي)$/,15,"شكو أسكت؟ جب إنت!","شكو أسكت؟ جبّي إنتي!"],
+    [/^(?:حيوانه|كلبه?)$/,15,"من زين تربيتك عاد، عيب هالحچي!","من زين تربيتج عاد، عيب هالحچي!"],
+    [/^(?:قليله ادب|طقي راسج)$/,15,"قليل الأدب إنت، استح على ويهك!","قليلة الأدب إنتي، استحي على ويهج!"],
+    [/^كلي تبن$/,15,"خلّه لك، بالعافية.","خلّيه لج، بالعافية."],
+    [/^(?:وصخه|وسخه|قذره|قحبه|شرموطه)$/,30,"الوصخ هالحچي، خلاص عاد!"],
+    [/^(?:العن|يلعن|لعنه الله علي|تب[ا]? ل|كس) *(?:ام[جك]|ابو[جك]|اهل[جك]|اصل[جك]|شرف[جك]|مطير|قبيلتج|عرضج)$|^(?:اهلج|اصلج|مطير|قبيلتج|امج) (?:وصخين|وصخ|وصخه|زباله|كلاب|قذرين|قذر|قذره)$/,30,"حدّك عاد! الأهل والأصل ما أرضى عليهم.","حدّج عاد! الأهل والأصل ما أرضى عليهم."]
+  ];
+  if(origin && !/^(حماره|غبيه|هبله|خبله|سخيفه|تافهه)$/.test(word))return null;
+  const rule=rules.find(([pattern])=>pattern.test(word));
+  if(!rule)return null;
+  const [,base,male,female]=rule;
+  if(playful&&(base<15||/^ا?سكتي$/.test(word))){
+    if(origin)return reply("مطيرية، والسبّة شكو؟");
+    if(/خبله|مفهيه/.test(word))return reply(f?"حدّج عاد 😂":"حدّك عاد 😂");
     return null;
   }
-  const clean=t.replace(/(.)\1{2,}/gu,"$1");
-  const insult=/^(?:(?:يا *)?بيلا )?(?:انتي? )?(?:يا *)?(?:غبيه|غبي|حماره|حمار|تافهه|فاشله|زباله|انقلعي?|تقلعي?|اذلفي?|ا?سكتي|اخرسي|كلبه?|سخيفه|غثيثه|سامجه?|كلي تبن|طقي راسج)(?:$| (?:انتي|انت|يا بيلا|بيلا|والله|حيل)$)/.test(clean);
-  const joking=state.jokedAt && now>=state.jokedAt && now-state.jokedAt<60000;
-  state.jokedAt=0;
-  if(!insult || joking){
-    state.hits=state.last=0;
-    return null;
-  }
-  state.last=now;
-  state.hits=(state.hits||0)+1;
-  if(state.hits<3){
-    const leave=/انقلع|تقلع|اذلف/.test(clean);
-    const mirror=address==="neutral" ? "الباب مفتوح، منو ماسك أحد؟"
-      : address==="female" ? (/اذلف/.test(clean)?"إنتي اللي اذلفي!":"إنتي اللي انقلعي!")
-      : (/اذلف/.test(clean)?"إنت اللي اذلف!":"إنت اللي انقلع!");
-    const lines=leave
-      ? [mirror,"أنا أنقلع؟ ماني رايحة مكان.","الباب هناك، تفضّل."]
-      : /اخرسي|سكتي/.test(clean)
-        ? ["ليش أسكت؟ توّي بادية.","شكو أسكت؟ على كيفك؟"]
-      : state.hits===2
-        ? ["إي سمعنا، غيرها؟","خلاص عاد، حفظتها.","وي، ردّينا؟"]
-        : /غبي|حمار/.test(t)
-          ? ["وي شوف منو يتكلّم!","إي عاد، من زين الذكا.","خلصنا تقييم؟"]
-          : ["هذي أقواها؟","من زين هالحچي عاد!","وي على هالأسلوب."];
-    const tailored=/فاشله/.test(clean)?["فاشلة؟ وين الغلط عيل؟","فاشلة؟ وين الدليل؟"]:
-      /سامجه/.test(clean)?["إي من زين خفّة دمك.","عيل وين النكتة من صوبك؟"]:
-      /غثيثه/.test(clean)?["غثيثة وللحين تسولف معاي؟","وي عيل شحقّه تكلّمني؟"]:
-      /كلي تبن/.test(clean)?["خلّه لك، بالعافية.","هذي عزيمتك؟"]:lines;
-    const addressed=tailored.map(line=>address==="female" ? line
-      .replace("تفضّل.","تفضّلي.").replace("كيفك","كيفج").replace("صوبك","صوبج").replace("دمك","دمج").replace("لك،","لج،")
-      .replace("تسولف معاي","تسولفين معاي").replace("تكلّمني","تكلّميني").replace("عزيمتك","عزيمتج").replace("شوف ","شوفي ") : line);
-    const options=addressed.filter(line=>line!==state.lastRetort);
-    state.lastRetort=options[Math.floor(Math.random()*options.length)];
-    const reply=address==="female"?state.lastRetort.replace("ورّني","ورّيني").replace("عندك","عندج").replace("دمك","دمج").replace("شوف ","شوفي ").replace("تسولف ","تسولفين ").replace("راد تكلّمني","رادّة تكلّميني").replace("تسكّتني","تسكّتيني").replace("كيفك","كيفج").replace("وراك","وراج").replace("مشكور ما قصّرت","مشكورة ما قصّرتي").replace("خلّه لك","خلّيه لج"):state.lastRetort;
-    return {reply,angry:true};
-  }
-  state.until=now+300000;
-  return {reply:"خلاص عاد، الثالثة ثابتة. مالي خلق هالسوالف، نكمّل عقب خمس دقايق.",angry:true};
+  if(!base)return reply(f&&female?female:male);
+  const previous=Number(state.level78)||0;
+  const minutes=Math.max(base,previous>=15?30:previous?15:0);
+  const duration=({5:"٥ دقايق",10:"١٠ دقايق",15:"١٥ دقيقة",30:"٣٠ دقيقة"})[minutes];
+  let line=f&&female?female:male;
+  if(origin)line=word==="حماره"?"مطيرية، والحمارة شكو؟":"مطيرية، والسبّة شحقّه؟";
+  if(previous)line=(word===last?"نفس الكلمة مرّة ثانية؟ ":"ردّينا على الغلط؟ ")+line;
+  state.strike_count=(Number(state.strike_count)||0)+1;
+  state.last_insult=word;state.status="grudge_active";state.level78=minutes;
+  state.until=now+minutes*60000;
+  return {reply:line+" تايم أوت "+duration+".",angry:true,minutes};
 }
   const profile=document.createElement("details");
   profile.id="bellaPersonal50";
@@ -369,7 +383,7 @@ function react50(state,text,now,enabled=true,address="auto"){
   <p>مع Plus تقدر تختار طبع بيلا بالسوالف. التفعيل يدوي من المالك، بدون تجديد تلقائي.</p>
   <label>طبع بيلا · Plus<select data-tone disabled><option value="">تلقائي</option><option value="soft">هادية وتسمعني</option><option value="fun">مرحة وتحب الطقطقة</option><option value="direct">صريحة ومباشرة</option></select></label>
   <p>اختيارك ينحفظ على هالجهاز ويشتغل بسياق الرد المعتاد.</p>
-  <label><input type="checkbox" data-temper checked> تسمح لبيلا تزعل وتوقف السوالف ٥ دقايق بعد ٣ إهانات متتالية بدون مزح</label>
+  <label><input type="checkbox" data-temper checked> زعل بيلا · توقف السوالف من ٥ إلى ٣٠ دقيقة حسب الغلط وتكراره. عدد المرّات وآخر كلمة ينحفظون محلياً. إطفاء الخيار يمسحهم.</label>
   <label><input type="checkbox" data-adapt> تذكّري أسلوبي واهتماماتي على هالجهاز</label>
   <p>مع تذكّر الأسلوب تقدر تقول «تذكري نكتتنا سالفة القهوة» أو «تذكري إني أحب البحر». تنحفظ آخر ٦ على هالجهاز وتدخل بسياق الرد المعتاد.</p>
   <label><input type="checkbox" data-follow> اسأليني عن المناسبة ثاني يوم. إذا فعّلت تذكّر الأسلوب، احفظي الاختبارات والعروض والمقابلات والمباريات اللي أقول إنّها باجر. إذا حدّدت يوم بالأسبوع، تأكدي مني قبل حفظ التاريخ.</label>
@@ -609,9 +623,12 @@ function react50(state,text,now,enabled=true,address="auto"){
   function tick(){
     const s=state(); const left=Math.ceil(((s?.until||0)-Date.now())/1000);
     badge.hidden=!(left>0 && remoteTemper && s.temper!==false);
-    if(!badge.hidden)badge.textContent="بيلا تروق · "+Math.floor(left/60)+":"+String(left%60).padStart(2,"0")+" · للطوارئ اكتب «طارئ» مع طلبك";
+    if(!badge.hidden)badge.textContent="حالياً بيلا معصّبة · باقي "+Math.floor(left/60)+":"+String(left%60).padStart(2,"0")+" · للطوارئ اكتب «طارئ» مع طلبك";
   }
-  field("temper").onchange=()=>{const s=state();if(!s)return;s.temper=field("temper").checked;s.until=s.hits=s.jokedAt=0;save50();tick();};
+  function resetTemper78(s){
+    for(const key of ["until","strike_count","last_insult","status","level78","lastRetort","hits","jokedAt"])delete s[key];
+  }
+  field("temper").onchange=()=>{const s=state();if(!s)return;s.temper=field("temper").checked;resetTemper78(s);save50();tick();};
   field("adapt").onchange=()=>{const s=state();if(!s)return;s.adapt=field("adapt").checked;if(!s.adapt){s.topics={};s.shared=[];delete s.feedback;s.events=s.events.filter(e=>!e.auto);delete s.detail;}save50();show50();};
   field("add").onclick=()=>{
     const s=state(),name=field("event").value.trim(),date=field("date").value;
@@ -623,7 +640,7 @@ function react50(state,text,now,enabled=true,address="auto"){
     const s=state(),note=field("note").value.trim();if(!s||!note)return;
     s.notes=[...new Set([note,...s.notes])].slice(0,6);field("note").value="";save50();show50();
   };
-  function forget(){pin.hidden=true;pin.replaceChildren();savedDraft73.length=0;undo73.hidden=true;const s=state();if(!s)return;for(const k of ["chat74","study74","joke74","limit74"])delete s[k];s.words73=[];s.events=[];s.notes=[];s.topics={};s.adapt=s.follow=s.alerts=false;s.shared=[];s.facts=[];delete s.feedback;delete s.tone;delete s.lastFollow;delete s.detail;save50();show50();}
+  function forget(){const account=state();if(account)resetTemper78(account);tick();pin.hidden=true;pin.replaceChildren();savedDraft73.length=0;undo73.hidden=true;const s=state();if(!s)return;for(const k of ["chat74","study74","joke74","limit74"])delete s[k];s.words73=[];s.events=[];s.notes=[];s.topics={};s.adapt=s.follow=s.alerts=false;s.shared=[];s.facts=[];delete s.feedback;delete s.tone;delete s.lastFollow;delete s.detail;save50();show50();}
   field("forget").onclick=forget;
   profile.ontoggle=()=>{if(profile.open){show50();pulse();}};
   bar.children[0].addEventListener("click",show50);
@@ -749,7 +766,7 @@ function react50(state,text,now,enabled=true,address="auto"){
     const prior=settings().scope==="single"?[]:previewHistory76();
     const last=prior.filter(row=>row.role==="user").at(-1)?.content;
     const answer=prior.at(-1)?.role==="assistant"?prior.at(-1).content:"";
-    const result=react50(s,text,Date.now(),!calm&&remoteTemper&&s.temper!==false,prefs.address)
+    const result=react50(s,text,Date.now(),remoteTemper&&s.temper!==false&&(!calm||s.until>Date.now()),prefs.address)
       || direct77(text,last,calm||/لا تطقطق|لا تمزحين|بدون مزح/.test(last||""),prefs,answer);
     if(!result && s.adapt && settings().scope==="auto"){
       remember60(s,text);
