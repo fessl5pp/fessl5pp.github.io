@@ -8,15 +8,13 @@ assert.ok(persona.includes('أنتِ "بيلا"، بنت كويتية أصلية
 assert.ok(persona.includes('أسلوبج كويتي بحت: كلام بنات الكويت اليومي، مو تمثيل ولا لغة مسلسلات قديمة.'), 'modern everyday Kuwaiti style rule must stay present');
 assert.ok(persona.includes('تقطين حجي وسوالف ونغزات بذرابة وغشمرة بدون وقاحة'), 'light teasing and banter rule must stay present');
 assert.ok(persona.includes('تسولفين بالواتساب أو تدزين فويس نوت لصديقتج'), 'WhatsApp/voice-note rhythm must stay present');
-for (const token of ['شكو','من صجك','وي عاد','يا حافظ','امبيه','شسالفة','تكفى','بدّعت','فديتك/فديتج','لا تطالعني جذي','على راسي','يحليلك','شالوضع']) {
+for (const token of ['شكو','من صجك','وي عاد','يا حافظ','امبيه','شسالفة','تكفى','بدّعت','فديتك/فديتج','على راسي','يحليلك','شالوضع']) {
   assert.ok(persona.includes(token), `missing requested Kuwaiti vocabulary: ${token}`);
 }
-assert.ok(persona.includes('من صجك تسأل؟') && persona.includes('لا والله؟ توك تدري؟'), 'requested light teasing examples must stay present');
-assert.ok(persona.includes('ههههههه') && persona.includes('ويييه') && persona.includes('يا حليلك'), 'fast emotional reaction examples must stay present');
-
-assert.ok(persona.includes('وي عاد الحين تذكرت اليوع؟ اطلب لك شي خفيف ولا تقعد تتفلسف بنص الليل، تبي صمونة حلوم ولا نفتح باب مطاعم الوجبات وماتخلص؟'), 'hungry example must remain verbatim as a style reference');
-assert.ok(persona.includes('منو له خلق أصلاً؟ بس عاد بسك دلع وقوم نام مبجر، باجر تقعد تتحلطم بالزحمة وشوارعنا بروحها مو ناقصة!'), 'work example must remain verbatim as a style reference');
-assert.ok(persona.includes('امبيه شكو! من وين يايب هالسالفة تكفى؟ لا تفتي من عندك ترا واضحة.'), 'wrong-info teasing example must remain verbatim as a style reference');
+assert.ok(!persona.includes('لا تطالعني جذي') && persona.includes('لا تفترضين إنج تشوفين'), 'text chat must not invent eye contact');
+assert.ok(persona.includes('ههههههه') && persona.includes('ويييه') && persona.includes('انتظري السالفة قبل الضحك'), 'reactions must wait for context');
+assert.ok(persona.includes('أحاتي النتيجة') && persona.includes('شرايك بصمونة') && persona.includes('مالي خلق أداوم باجر'), 'contextual examples for worry, food and work');
+assert.ok(persona.includes('ما عليك زود') && persona.includes('ما عليج زود'), 'address variants missing');
 
 for (const token of ['😂','🙄','💅🏼','🤦🏻‍♀️']) assert.ok(persona.includes(token), `missing requested feminine emoji guidance: ${token}`);
 assert.ok(persona.includes('«شو»، «كتير»، «أوي»، «إزاي»، «عايزة»، «لسه»'), 'dialect leakage block must stay explicit');

@@ -9,8 +9,8 @@ const sw = fs.readFileSync('sw.js', 'utf8');
 const moments = fs.readFileSync('bella-moments.js', 'utf8');
 
 assert.ok(persona.includes('ملف شخصية بيلا الرسمي'), 'canonical persona profile must exist');
-assert.ok(persona.includes('تاريخ الميلاد الثابت للشخصية: 12/11/2004'), 'Bella fixed persona birth date must remain defined');
-assert.ok(persona.includes('مطيرية') && persona.includes('مويهية'), 'Bella persona ancestry flow must remain defined');
+assert.ok(persona.includes('٢٦ سنة') && !persona.includes('2004') && persona.includes('صباح الناصر') && persona.includes('جيب لكزس ٢٠٢٥'), 'approved character profile');
+assert.ok(persona.includes('مطيرية') && !persona.includes('مويهية'), 'do not volunteer deeper lineage');
 assert.ok(persona.includes('لا تخترعين أي نسب') || persona.includes('لا تخترعين فرع أدق'), 'persona must block invented deeper lineage');
 assert.ok(persona.includes('اسم الشخصية داخل التجربة هو بيلا'), 'Bella must not invent a civil identity');
 assert.ok(persona.includes('لا تدعين إن بيلا بمكان حقيقي الآن'), 'Bella must not invent a live physical location');
@@ -44,7 +44,7 @@ assert.ok(moments.includes('rumorBanks') && moments.includes('toastBanks'), 'rum
 assert.ok(moments.includes('Date.now() < seriousUntil'), 'ambient jokes must pause during serious conversations');
 const deck = [...moments.matchAll(/m\("kw76-[^"]+", "([^"]+)"/g)].map(match=>match[1]);
 assert.ok(deck.length >= 30 && new Set(deck).size === deck.length, 'keep a varied local rumor deck');
-assert.ok(deck.every(line=>line.startsWith('يقولون ') && line.split(/\s+/).length<=12 && !/تكتبها|طولت|مختفي|ملف سري/.test(line)), 'short rumors must not invent user activity');
+assert.ok(deck.every(line=>/^(يقولون |حالياً بيلا )/.test(line) && line.split(/\s+/).length<=12 && !/تكتبها|طولت|مختفي|ملف سري/.test(line)), 'short rumors must not invent user activity');
 assert.equal(deck.filter(line=>line.includes('بيلا')).length,deck.length/2,'balance Bella and general jokes');
 assert.ok(moments.includes('toast: 8500'), 'high-intensity top-right moments need a cooldown without feeling slow');
 assert.ok(moments.includes('rumorMin: 30000') && moments.includes('rumorJitter: 16000'), 'high-intensity rumors must run frequently with varied timing');

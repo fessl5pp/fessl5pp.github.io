@@ -323,10 +323,10 @@
     v.recentUser.push(text);
     v.recentUser = v.recentUser.slice(-6);
     persist();
-    if (v.praiseStreak >= 4) {
+    if (v.praiseStreak >= 4 && /^(?:كفو|تهبلين|وايد تونسين|يا حلاتج)$/.test(norm(text))) {
       v.praiseStreak = 0;
       persist();
-      return "خلصنا عاد لا تمدحني وايد وأصدق نفسي 😂 شالسالفة شتبي؟";
+      return "بس عاد، صدّقت إني أهبل 😂";
     }
     return null;
   }
@@ -469,7 +469,7 @@
       const name = el.querySelector("#bellaNameInput").value.trim().split(/\s+/)[0].slice(0, 18);
       if (!name) return;
       v.name = name; v.onboarded = true; persist(); el.remove();
-      addMsg(`هلا ${name}، الحين نعرف بعض عدل 😌 شكو ماكو؟`, "bot");
+      addMsg(`هلا ${name} 🤍`, "bot");
     };
     el.querySelector("#bellaNameSkip").onclick = () => { v.onboarded = true; persist(); el.remove(); };
   }
@@ -682,7 +682,7 @@
     v.lastGreetingDay = day; persist();
     const h = now.getHours();
     const name = v.name ? ` ${v.name}` : "";
-    const line = h >= 2 && h <= 5 ? `ها${name}.. للحين صاحي؟ 😭 شالسالفة؟` : h < 11 ? `صباح الخير${name}، شكو ماكو اليوم؟` : h >= 19 ? `مساك الله بالخير${name}، شصار وياك اليوم؟` : `هلا${name}، شلون يومك للحين؟`;
+    const line = (h>=5 && h<12 ? "صباح الخير" : h>=17 ? "مسا الخير" : "هلا والله") + name;
     // Finish greeting before a game or the first reply can reach the chat.
     addMsg(line, "bot");
   }

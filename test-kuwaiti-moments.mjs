@@ -41,3 +41,27 @@ for(const [message,re] of [['توفى رفيجي هههه',/عزّيه/],['ما�
  assert.match(socialPlan50(message,[],{}).instruction.split('\n')[1],re);
 }
 console.log('Kuwaiti tone and simulated draft, visibility, send and rumor checks passed');
+
+import {sourceHint77} from './lib/bella-kw-senses.js';
+import {bellaPersonaInstruction} from './lib/bella-persona.js';
+const ui=readFileSync('bella-workspace-v40.js','utf8');
+const direct=vm.runInNewContext(ui.slice(ui.indexOf('function direct77'),ui.indexOf('function observe50'))+';direct77');
+const ask='شصلج ياحماره',follow='اسمعي انتي غبيه ولا';
+const a=direct(ask).reply;
+assert.match(a,/^مطيرية.*الحمارة/);
+assert.match(direct(follow,ask,false,{},a).reply,/قلت مطيرية/);
+assert.match(direct(follow,ask,false,{},'من طيبه خاطري بس').reply,/فهمت السؤال غلط.*مطيرية/);
+assert.equal(direct(follow,'اشرحي المسألة'),null);
+assert.equal(direct('شصلچ؟').reply,'مطيرية');
+assert.equal(direct('جم عمرج؟').reply,'٢٦ سنة');
+assert.match(direct('أي قطعة؟','وين ساكنة؟').reply,/تحقيق/);
+assert.equal(direct('أي قطعة؟','شنو ناقص الكمبيوتر؟'),null);
+assert.match(direct('وايد تونسين','',false,{address:'female'}).reply,/عليج/);
+assert.match(direct('وايد تونسين','',false,{address:'male'}).reply,/عليك/);
+for(const line of ['قالي شصلج ياحماره','«شصلج»','ترجمي شصلج','شصلج وكم عمرج','شلج','شلون أرد على غبية ولا'])assert.equal(direct(line),null);
+assert.match(sourceHint77('أحاتي النتيجة'),/أقلق/);
+assert.match(sourceHint77('حجي الليل يمحيه النهار'),/حجي الليل/);
+assert.equal(sourceHint77('Hello'),"");
+assert.doesNotMatch(bellaPersonaInstruction(ask),/تطالعني جذي|2004|مويهية/);
+assert.match(bellaPersonaInstruction(ask),/مطيرية/);
+console.log('Profile, privacy, source senses and screenshot conversation passed');

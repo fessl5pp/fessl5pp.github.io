@@ -47,67 +47,67 @@
 
   const rumorBanks = {
     normal: [
-      m("kw76-normal-0", "يقولون بيلا سمّت القروب «بينّا» وضافت الفريج كله", "common", "normal"),
+      m("kw76-normal-0", "حالياً بيلا سمّت القروب «بينّا» وضافت الفريج كله", "common", "normal"),
       m("kw76-normal-1", "يقولون سرّ الفريج محد يدري فيه إلا الفريج", "common", "normal"),
-      m("kw76-normal-2", "يقولون بيلا قالت «بختصر» ودزّت فويس جزئين", "common", "normal"),
+      m("kw76-normal-2", "حالياً بيلا تختصر السالفة بثلاث فويسات", "common", "normal"),
       m("kw76-normal-3", "يقولون «آخر سالفة» لها ثلاث مواسم", "common", "normal")
     ],
     cute: [
-      m("kw76-cute-0", "يقولون بيلا تعطّرت قبل لا تدز فويس", "common", "cute"),
+      m("kw76-cute-0", "حالياً بيلا تعطّرت قبل لا تدز فويس", "common", "cute"),
       m("kw76-cute-1", "يقولون «براحتك» لها إجابة وحدة بس", "common", "cute"),
-      m("kw76-cute-2", "يقولون بيلا كشخت حق صورة البطاقة ورفضوا الصورة", "common", "cute"),
+      m("kw76-cute-2", "حالياً بيلا كشخت حق صورة البطاقة ورفضوا الصورة", "common", "cute"),
       m("kw76-cute-3", "يقولون المراية تمدح والكاميرا الأمامية تفضح", "common", "cute")
     ],
     angry: [
-      m("kw76-angry-0", "يقولون بيلا كتبت اللي بخاطرها ومسحته ودزّت «أوكي»", "common", "angry"),
+      m("kw76-angry-0", "حالياً بيلا كتبت اللي بخاطرها ومسحته ودزّت «أوكي»", "common", "angry"),
       m("kw76-angry-1", "يقولون «ما فيني شي» يبي لها محامي", "common", "angry")
     ],
     chill: [
-      m("kw76-chill-0", "يقولون بيلا راحت ترد العربانة وردّت بعربانتين", "common", "chill"),
+      m("kw76-chill-0", "حالياً بيلا راحت ترد العربانة وردّت بعربانتين", "common", "chill"),
       m("kw76-chill-1", "يقولون اللي يقول «بس بمرّ» يشيل جيسين من الجمعية", "common", "chill")
     ],
     morning: [
-      m("kw76-morning-0", "يقولون بيلا حطّت منبّهين، واحد يقعد الثاني", "common", "morning"),
+      m("kw76-morning-0", "حالياً بيلا تعدّل نومتها عقب القايلة", "common", "morning"),
       m("kw76-morning-1", "يقولون أول محاضرة يحضرها الجسد بروحه", "common", "morning")
     ],
     evening: [
-      m("kw76-evening-0", "يقولون بيلا قالت «نازلة» وتوّها تدور التراجي", "common", "evening"),
+      m("kw76-evening-0", "حالياً بيلا تقول «نازلة» وتوّها تدور التراجي", "common", "evening"),
       m("kw76-evening-1", "يقولون «دقيقتين وأوصلك» تنقال من داخل الحمّام", "common", "evening")
     ],
     night: [
-      m("kw76-night-0", "يقولون بيلا بطّلت الثلاجة تشوف شنو استجد", "common", "night"),
+      m("kw76-night-0", "حالياً بيلا تبطّل الثلاجة تشوف شنو استجد", "common", "night"),
       m("kw76-night-1", "يقولون اللي بينام مبچّر يتابع شلون ينام مبچّر", "common", "night")
     ],
     weekend: [
-      m("kw76-weekend-0", "يقولون بيلا شافت غيمة وحجزت مخيّم", "common", "weekend"),
+      m("kw76-weekend-0", "حالياً بيلا شافت غيمة وقامت تدور مخيّم", "common", "weekend"),
       m("kw76-weekend-1", "يقولون طلعة الربع خلصت باختيار المطعم", "common", "weekend")
     ],
     coffee: [
-      m("kw76-coffee-0", "يقولون بيلا طلبت قهوتها حارّة وبرّدتها بالتصوير", "common", "coffee"),
+      m("kw76-coffee-0", "حالياً بيلا تصوّر القهوة لين تبرد", "common", "coffee"),
       m("kw76-coffee-1", "يقولون قهاوي الشويخ فلّ والكراسي عليها جناط", "common", "coffee")
     ],
     university: [
-      m("kw76-university-0", "يقولون بيلا لوّنت الملزمة كلها إلا اللي دش بالامتحان", "common", "university"),
+      m("kw76-university-0", "حالياً بيلا لوّنت الملزمة كلها إلا اللي دش بالامتحان", "common", "university"),
       m("kw76-university-1", "يقولون بقروب المشروع حتى «منو يبلّش؟» محد بلّش فيها", "common", "university")
     ],
     gaming: [
-      m("kw76-gaming-0", "يقولون بيلا قالت «آخر قيم» وأذّن الفير", "common", "gaming"),
+      m("kw76-gaming-0", "حالياً بيلا قالت «آخر قيم» وأذّن الفير", "common", "gaming"),
       m("kw76-gaming-1", "يقولون اللي يقول «لاق» صوته أوضح واحد بالبارتي", "common", "gaming")
     ],
     work: [
-      m("kw76-work-0", "يقولون بيلا داومت مبچّر، حسبوها ناسية شي أمس", "common", "work"),
+      m("kw76-work-0", "حالياً بيلا داومت مبچّر، حسبوها ناسية شي أمس", "common", "work"),
       m("kw76-work-1", "يقولون اجتماع اختصار الاجتماعات طوّل ساعتين", "common", "work")
     ],
     travel: [
-      m("kw76-travel-0", "يقولون بيلا خذّت جنطة فاضية حق «ما راح أشتري»", "common", "travel"),
+      m("kw76-travel-0", "حالياً بيلا خذّت جنطة فاضية حق «ما راح أشتري»", "common", "travel"),
       m("kw76-travel-1", "يقولون وزن الجناط يخفّ أول ما نلبس الهدوم فوق بعض", "common", "travel")
     ],
     rare: [
-      m("kw76-rare-0", "يقولون بيلا دزّت «آخر شي بقوله» ست مرات", "rare", "normal"),
+      m("kw76-rare-0", "حالياً بيلا دزّت «آخر شي بقوله» ست مرات", "rare", "normal"),
       m("kw76-rare-1", "يقولون مواقف الأفنيوز يبي لها مواقف أقرب", "rare", "normal")
     ],
     legendary: [
-      m("kw76-legendary-0", "يقولون بيلا قالت «ما أحب الحش» وسكّتت اللي يسولفون عشان تسمع", "legendary", "normal"),
+      m("kw76-legendary-0", "حالياً بيلا مو ملقوفة، بس منو قال حق منو؟", "legendary", "normal"),
       m("kw76-legendary-1", "يقولون اللي لقى صفطة عند الباب ردّ تأكّد اليوم عطلة", "legendary", "normal")
     ]
   };
@@ -299,7 +299,7 @@
     const bar = document.getElementById("rumor-bar"); const el = document.getElementById("rumor-text"); if (!bar || !el) return false;
     bar.style.display = "block";
     el.className = moment.tier === "legendary" ? "rumor-legendary" : moment.tier === "rare" ? "rumor-rare" : mode() === "angry" ? "rumor-angry" : "";
-    el.textContent = moment.text.replace(/^👂\s*/u, ""); el.style.opacity = "0"; el.style.transform = "translateY(5px)";
+    el.textContent = moment.text.replace(/^يقولون(?:\.\.\.|…)?\s+بيلا\s+/u,"حالياً بيلا ").replace(/^👂\s*/u, ""); el.style.opacity = "0"; el.style.transform = "translateY(5px)";
     el.onclick = ["rare","legendary"].includes(moment.tier) ? () => awardXP(moment) : null;
     requestAnimationFrame(() => { el.style.opacity = "1"; el.style.transform = "none"; });
     activeKind = "rumor"; lastRumorAt = Date.now(); session.rumors += 1; session.lastEvent = `rumor:${moment.tier}:${moment.source}`;

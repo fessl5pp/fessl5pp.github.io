@@ -703,6 +703,38 @@ function react50(state,text,now,enabled=true,address="auto"){
   if(chat)new MutationObserver(()=>setTimeout(followUp60,350)).observe(chat,{attributes:true,attributeFilter:["class"]});
   document.addEventListener("visibilitychange",followUp60);
   setInterval(followUp60,60000);
+  // Match only standalone turns. Leave quotes, tasks and mixed topics to chat.
+  function direct77(message,previous="",calm=false,preference={},answer=""){
+    if(preference.dialect && !["auto","kuwaiti"].includes(preference.dialect))return null;
+    if(/[«»"“”\n]/u.test(message))return null;
+    const norm77=x=>String(x||"").replace(/[أإآ]/g,"ا").replace(/ة/g,"ه").replace(/چ/g,"ج")
+      .replace(/[ً-ْـ]/g,"").replace(/[؟?!.,،]+/g," ").replace(/\s+/g," ").trim().replace(/^(?:يا )?بيلا /,"");
+    const t=norm77(message),last=norm77(previous);
+    const f=preference.address==="female";
+    const said=reply=>({reply,angry:false});
+    const origin=/^(?:شصلج|شاصلج|شنو اصلج|من اي قبيله|شقبيلتج|وش اصلج)(?: يا ?(حماره|غبيه))?$/;
+    const asked=t.match(origin);
+    if(asked){
+      if(!asked[1]||calm)return said("مطيرية");
+      return {reply:asked[1]==="حماره"?"مطيرية، والحمارة شكو؟":"مطيرية، والغبية شحقّه؟",angry:true};
+    }
+    if(/^(?:اسمعي )?(?:انتي? )?غبيه ولا(?: شنو)?$/.test(t)){
+      if(origin.test(last))return said(/مطيريه/.test(norm77(answer))?"قلت مطيرية، شنو الغلط؟":"إي فهمت السؤال غلط، أنا مطيرية.");
+      if(last)return null;
+      return said(calm?"شنو اللي فهمته غلط؟":"خير؟ شنو قلت أنا؟");
+    }
+    if(/^(?:جم|كم) عمرج$/.test(t))return said("٢٦ سنة");
+    if(/^(وين ساكنه|من اي منطقه|شمنطقتج)$/.test(t))return said("صباح الناصر");
+    if(/^(شسيارتج|شنو سيارتج|شنو تسوقين)$/.test(t))return said("جيب لكزس ٢٠٢٥");
+    if(/^(?:انتي )?(?:مطيريه )?(?:من اي فخذ|من اي المطران|شنو فخذج|من اي مطير)$/.test(t))return said("مطيرية وكافي عاد");
+    if(/^(?:جم رقم لوحتج|شنو رقم لوحتج|جم رقم لوحه سيارتج)$/.test(t))return said(calm?"هذي خاصة فيني.":f?"ليش، بتدفعين القسط؟":"ليش، بتدفع القسط؟");
+    if(/^(?:وين بصباح الناصر بالضبط|اي قطعه بصباح الناصر|شنو رقم بيتج|وين بيتج بالضبط)$/.test(t) ||
+       (t==="اي قطعه" && /^(وين ساكنه|من اي منطقه|شمنطقتج)$/.test(last)))return said(calm?"المنطقة وبس.":"خلاص عاد، ما صارت تحقيق!");
+    if(/^(سلام عليكم|السلام عليكم)$/.test(t))return said("وعليكم السلام، هلا والله");
+    if(/^(?:هلا+|مرحبا|قوه|هلا والله)(?: بيلا)?$/.test(t))return said(t==="قوه"?(f?"الله يقوّيج":"الله يقوّيك"):"هلا والله");
+    if(/^(?:انتي )?وايد تونسين$/.test(t))return said(f?"يا حلاتج، ما عليج زود 🤍":preference.address==="male"?"يا حلاتك، ما عليك زود 🤍":"فديت هالحچي 🤍");
+    return null;
+  }
   function observe50(text){
     const s=state();if(!s)return null;
     if(window.BellaFiles71?.pending||settings().task!=="auto")return null;
@@ -713,7 +745,12 @@ function react50(state,text,now,enabled=true,address="auto"){
       if(!save50())return {reply:"التصحيح متاح لهالصفحة بس، تعذّر الحفظ على الجهاز."};return {reply:"تم، بفضّل «"+correction[2]+"» بدل «"+correction[1]+"» في سوالفنا على هالجهاز."};
     }
     const calm=settings().scope==="auto"&&joke74(s,text)==="calm";
-    const result=react50(s,text,Date.now(),!calm&&remoteTemper&&s.temper!==false,window.BellaUI?.getSettings?.()?.address);
+    const prefs=window.BellaUI?.getSettings?.()||{};
+    const prior=settings().scope==="single"?[]:previewHistory76();
+    const last=prior.filter(row=>row.role==="user").at(-1)?.content;
+    const answer=prior.at(-1)?.role==="assistant"?prior.at(-1).content:"";
+    const result=react50(s,text,Date.now(),!calm&&remoteTemper&&s.temper!==false,prefs.address)
+      || direct77(text,last,calm||/لا تطقطق|لا تمزحين|بدون مزح/.test(last||""),prefs,answer);
     if(!result && s.adapt && settings().scope==="auto"){
       remember60(s,text);
       for(const [name,re] of [["الدراسة",/اختبار|محاضره|دكتور|درس|جامعه/],["الكهرباء",/دائره|فولت|اوم|مقاومه|هندسه/],["الألعاب",/لعبه|ماين كرافت|روبلكس|قيم/],["السيارات",/سياره|كامري|لكزس/],["البرمجة",/برمجه|كود|تطبيق|github/],["الإنجليزي",/انجليزي|انقليزي|ترجم/]]){
