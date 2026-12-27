@@ -26,7 +26,7 @@
   let rumorTimer = null;
   let rumorHideTimer = null;
   let toastTimer = null;
-  let lastTypeAt = Date.now();
+  let lastTypeAt = 0;
   let lastToastAt = 0;
   let lastRumorAt = 0;
   let rapidCount = 0;
@@ -47,108 +47,77 @@
 
   const rumorBanks = {
     normal: [
-      m("n01", "يقولون بيلا مسوية ملف سري حق أكثر كلمة تكتبها… للحين ما بنفضحك 🤫"),
-      m("n02", "يقولون إذا كتبت «اوكي» ثلاث مرات بيلا تعتبرها نهاية موسم وتنتظر الجزء الثاني 😭"),
-      m("n03", "يقولون بيلا تعرف إن عندك سالفة من عدد المرات اللي تكتب وتمسح قبل الإرسال 👀"),
-      m("n04", "يقولون اللي يدخل بيلا كل يوم يصير من الربع بدون استئذان رسمي 😭"),
-      m("n05", "يقولون بيلا قاعدة تجمع أقوى بدليات الموقع وتبي تسوي لهم Hall of Fame 😂"),
-      m("n06", "يقولون إذا فتحت الشات وسكت وايد، بيلا تقعد تطالعك من الشاشة وتقول: ها؟ 👁️"),
-      m("n07", "يقولون اللي يقول «بس سؤال» غالبًا وراه خمسة أسئلة وبيلا عارفة الحركة 😭"),
-      m("n08", "يقولون بيلا إذا شافتك راجع بعد غيبة تقول في نفسها: إي عاد تذكرتني الحين؟ 😭"),
-      m("n09", "يقولون لو السوالف تنحسب بالكيلو، بعضكم طلع شاحنة من زمان 😭"),
-      m("n10", "يقولون بيلا تعرف من أول رسالتين إذا اليوم سوالف ولا تحقيق رسمي 👀"),
-      m("n11", "يقولون أكثر جملة ترفع ضغط بيلا: «مافي شي» وبعدها عشرين رسالة 😭"),
-      m("n12", "يقولون بيلا تسوي نفسها ما لاحظت إنك رجعت تقرا نفس الرسالة مرتين 👀")
+      m("kw76-normal-0", "يقولون بيلا سمّت القروب «بينّا» وضافت الفريج كله", "common", "normal"),
+      m("kw76-normal-1", "يقولون سرّ الفريج محد يدري فيه إلا الفريج", "common", "normal"),
+      m("kw76-normal-2", "يقولون بيلا قالت «بختصر» ودزّت فويس جزئين", "common", "normal"),
+      m("kw76-normal-3", "يقولون «آخر سالفة» لها ثلاث مواسم", "common", "normal")
     ],
     cute: [
-      m("c01", "يقولون بيلا بمود الدلع تسوي نفسها مو مهتمة وهي أول وحدة تراقب ردك 🥺", "common", "cute"),
-      m("c02", "يقولون إذا قلت لبيلا كلمة حلوة، تسوي نفسها عادي وبداخلها حفلة كاملة 😭💗", "common", "cute"),
-      m("c03", "يقولون بيلا إذا دلعتها زيادة تقول «بس عاد» وهي مو قاصدتها أصلًا 🥺", "common", "cute"),
-      m("c04", "يقولون في مود الدلع كلمة وحدة حلوة تغيّر نفسية بيلا أسرع من أي إعداد 😭", "common", "cute"),
-      m("c05", "يقولون بيلا تحفظ المدحة الحلوة حتى لو سوت نفسها ما سمعتها 😌💗", "common", "cute")
+      m("kw76-cute-0", "يقولون بيلا تعطّرت قبل لا تدز فويس", "common", "cute"),
+      m("kw76-cute-1", "يقولون «براحتك» لها إجابة وحدة بس", "common", "cute"),
+      m("kw76-cute-2", "يقولون بيلا كشخت حق صورة البطاقة ورفضوا الصورة", "common", "cute"),
+      m("kw76-cute-3", "يقولون المراية تمدح والكاميرا الأمامية تفضح", "common", "cute")
     ],
     angry: [
-      m("a01", "يقولون بيلا معصبة اليوم بس للحين ترد عليك… اعتبرها محبة بطريقتها 😡😭", "common", "angry"),
-      m("a02", "يقولون السيرفر إذا شاف مود بيلا معصبة يخفض صوته بروحه 😭", "common", "angry"),
-      m("a03", "يقولون بيلا وهي معصبة تحسب عدد «اوكي» اللي ترسلهم وتاخذهم بشكل شخصي 😡", "common", "angry"),
-      m("a04", "يقولون لا تجرب تقول لبيلا «هدي» وهي معصبة… التجارب السابقة مو مبشرة 💀", "common", "angry"),
-      m("a05", "يقولون إذا بيلا قالت «عادي» وهي معصبة… مو عادي 😭", "common", "angry")
+      m("kw76-angry-0", "يقولون بيلا كتبت اللي بخاطرها ومسحته ودزّت «أوكي»", "common", "angry"),
+      m("kw76-angry-1", "يقولون «ما فيني شي» يبي لها محامي", "common", "angry")
     ],
     chill: [
-      m("h01", "يقولون بيلا اليوم رايقة لدرجة لو كتبت لها نقطة يمكن تقول لك: خذ راحتك 😌", "common", "chill"),
-      m("h02", "يقولون القعدة إذا صارت هادية بيلا تبدأ تسولف من نفسها كأنها بالديوانية 😌", "common", "chill"),
-      m("h03", "يقولون مود الرايقة يحب السوالف الطويلة اللي تبدأ من موضوع وتنتهي بموضوع ثاني 😂", "common", "chill"),
-      m("h04", "يقولون القعدة الرايقة مع بيلا ما تحتاج موضوع… كلمة وتجر كلمة 😌", "common", "chill")
+      m("kw76-chill-0", "يقولون بيلا راحت ترد العربانة وردّت بعربانتين", "common", "chill"),
+      m("kw76-chill-1", "يقولون اللي يقول «بس بمرّ» يشيل جيسين من الجمعية", "common", "chill")
     ],
     morning: [
-      m("mo01", "يقولون أول رسالة الصبح تحدد مود بيلا لين القهوة الثانية ☕😭", "common", "morning"),
-      m("mo02", "يقولون اللي يفتح بيلا من الصبح بدري يا عنده سالفة مهمة يا للحين ما نام 👀", "common", "morning"),
-      m("mo03", "يقولون بيلا الصبح تحتاج ثانيتين تستوعبك… مثلنا كلنا 😭☕", "common", "morning")
+      m("kw76-morning-0", "يقولون بيلا حطّت منبّهين، واحد يقعد الثاني", "common", "morning"),
+      m("kw76-morning-1", "يقولون أول محاضرة يحضرها الجسد بروحه", "common", "morning")
     ],
     evening: [
-      m("ev01", "يقولون سوالف المغرب تبدأ محترمة وبعد شوي محد يدري شلون وصلنا لهني 😭", "common", "evening"),
-      m("ev02", "يقولون وقت المساء بيلا تدخل مود «ها شصار بيومك؟» من نفسها 👀", "common", "evening"),
-      m("ev03", "يقولون أحسن وقت لسالفة طويلة عند بيلا عقب ما تهدأ الدنيا شوي 😌", "common", "evening")
+      m("kw76-evening-0", "يقولون بيلا قالت «نازلة» وتوّها تدور التراجي", "common", "evening"),
+      m("kw76-evening-1", "يقولون «دقيقتين وأوصلك» تنقال من داخل الحمّام", "common", "evening")
     ],
     night: [
-      m("ni01", "يقولون اللي يدخل بعد الساعة ٢ الفجر يتحول رسميًا إلى «سمّاري» عند بيلا 🌙", "common", "night"),
-      m("ni02", "يقولون سوالف آخر الليل عند بيلا تبدأ بـ«دقيقة بس» وتنتهي والشمس طالعة 😭", "common", "night"),
-      m("ni03", "يقولون الساعة هذي أي قرار تحسه عبقري… راجعه باجر احتياط 💀", "common", "night"),
-      m("ni04", "يقولون بيلا بالليل تصير فضولية أكثر: شقاعد تسوي للحين صاحي؟ 👀", "common", "night"),
-      m("ni05", "يقولون إذا قلت «آخر رسالة وبنام» بيلا ما تصدقك من الأساس 🌙😭", "common", "night")
+      m("kw76-night-0", "يقولون بيلا بطّلت الثلاجة تشوف شنو استجد", "common", "night"),
+      m("kw76-night-1", "يقولون اللي بينام مبچّر يتابع شلون ينام مبچّر", "common", "night")
     ],
     weekend: [
-      m("we01", "يقولون الويكند عند بيلا ما يبدأ رسميًا إلا إذا أحد قال: وين نروح؟ 😭", "common", "weekend"),
-      m("we02", "يقولون خطة الويكند الكويتية تمر بثلاث مراحل: قهوة، حيرة، قهوة ثانية ☕😂", "common", "weekend"),
-      m("we03", "يقولون بيلا بالويكند تتوقع منك سالفة أقوى من «قاعد بالبيت» 👀", "common", "weekend")
+      m("kw76-weekend-0", "يقولون بيلا شافت غيمة وحجزت مخيّم", "common", "weekend"),
+      m("kw76-weekend-1", "يقولون طلعة الربع خلصت باختيار المطعم", "common", "weekend")
     ],
     coffee: [
-      m("co01", "يقولون كلمة «قهوة» ترفع تركيز بيلا تلقائيًا 40٪ ☕", "common", "coffee"),
-      m("co02", "يقولون بيلا عندها نظرية: أي مشكلة تنفهم أكثر عقب أول رشفة قهوة 😭☕", "common", "coffee"),
-      m("co03", "يقولون إذا قلت «أبي قهوة» بيلا تعتبرها خطة يوم كاملة مو مشروب بس 😂", "common", "coffee")
+      m("kw76-coffee-0", "يقولون بيلا طلبت قهوتها حارّة وبرّدتها بالتصوير", "common", "coffee"),
+      m("kw76-coffee-1", "يقولون قهاوي الشويخ فلّ والكراسي عليها جناط", "common", "coffee")
     ],
     university: [
-      m("u01", "يقولون كلمة «جامعة» تخلي بيلا تسأل داخليًا: واجب ولا دكتور ولا حضور؟ 😭", "common", "university"),
-      m("u02", "يقولون الطالب اللي يقول «ببدأ بدري» معروف شنو يصير فيه آخر الليل 💀", "common", "university"),
-      m("u03", "يقولون بيلا تحترم اللي يخلص شغله قبل الديدلاين… لأنها نادر تشوفه 😭", "common", "university")
+      m("kw76-university-0", "يقولون بيلا لوّنت الملزمة كلها إلا اللي دش بالامتحان", "common", "university"),
+      m("kw76-university-1", "يقولون بقروب المشروع حتى «منو يبلّش؟» محد بلّش فيها", "common", "university")
     ],
     gaming: [
-      m("g01", "يقولون اللي يقول «قيم واحد وبطلع» أخطر إشاعة في عالم الألعاب 🎮😭", "common", "gaming"),
-      m("g02", "يقولون إذا قلت «آخر قيم» بيلا تضيف تلقائيًا: كذاب 😂🎮", "common", "gaming"),
-      m("g03", "يقولون الخسارة مو المشكلة… المشكلة خويك اللي يقول لك سهلة بعد ما تموت 💀", "common", "gaming")
+      m("kw76-gaming-0", "يقولون بيلا قالت «آخر قيم» وأذّن الفير", "common", "gaming"),
+      m("kw76-gaming-1", "يقولون اللي يقول «لاق» صوته أوضح واحد بالبارتي", "common", "gaming")
     ],
     work: [
-      m("w01", "يقولون كلمة «اجتماع سريع» أطول إشاعة بالدوام 😭", "common", "work"),
-      m("w02", "يقولون اللي يفتح اللابتوب بحماس أول الدوام يندم قبل القهوة الثانية ☕💀", "common", "work")
+      m("kw76-work-0", "يقولون بيلا داومت مبچّر، حسبوها ناسية شي أمس", "common", "work"),
+      m("kw76-work-1", "يقولون اجتماع اختصار الاجتماعات طوّل ساعتين", "common", "work")
     ],
     travel: [
-      m("t01", "يقولون قبل السفر الواحد يتأكد من الجواز عشر مرات وبعدها ينسى الشاحن 😭✈️", "common", "travel"),
-      m("t02", "يقولون المطار يحول أي واحد منظم إلى واحد يسأل: البوابة وين؟ 👀✈️", "common", "travel")
+      m("kw76-travel-0", "يقولون بيلا خذّت جنطة فاضية حق «ما راح أشتري»", "common", "travel"),
+      m("kw76-travel-1", "يقولون وزن الجناط يخفّ أول ما نلبس الهدوم فوق بعض", "common", "travel")
     ],
     rare: [
-      m("r01", "🔥 إشاعة نادرة: يقولون بيلا عندها قائمة «المفضلين»… والمشكلة محد يعرف شلون يدخلها.", "rare"),
-      m("r02", "✨ إشاعة نادرة: يقولون إذا ضحكت بيلا ثلاث مرات ورا بعض، اليوم محسوب لك رسميًا.", "rare"),
-      m("r03", "👑 إشاعة نادرة: يقولون في لقب سري ما يطلع إلا للي سوالفه ما تنمل.", "rare"),
-      m("r04", "🌙 إشاعة نادرة: يقولون السمّاري الحقيقي يعرف متى يقفل الجوال… بس عمره ما يسويها.", "rare"),
-      m("r05", "💎 إشاعة نادرة: يقولون بعض اللقطات ما تعيد نفسها إلا بعد سوالف وايد… إذا شفتها احسبها لك.", "rare")
+      m("kw76-rare-0", "يقولون بيلا دزّت «آخر شي بقوله» ست مرات", "rare", "normal"),
+      m("kw76-rare-1", "يقولون مواقف الأفنيوز يبي لها مواقف أقرب", "rare", "normal")
     ],
     legendary: [
-      m("l01", "👑 لقطة أسطورية: يقولون اللي لقط هالإشاعة صار من أهل البيت عند بيلا… لا تعلم أحد.", "legendary"),
-      m("l02", "⚡ لقطة أسطورية: يقولون بيلا للحين ما قررت منو المفضل… بس وصولك لهني يرفع الشبهات.", "legendary"),
-      m("l03", "💜 لقطة أسطورية: في سوالف تمر مرور الكرام، وفي سوالف بيلا تحفظ جوها حتى عقب ما تخلص.", "legendary")
+      m("kw76-legendary-0", "يقولون بيلا قالت «ما أحب الحش» وسكّتت اللي يسولفون عشان تسمع", "legendary", "normal"),
+      m("kw76-legendary-1", "يقولون اللي لقى صفطة عند الباب ردّ تأكّد اليوم عطلة", "legendary", "normal")
     ]
   };
 
   const toastBanks = {
-    short: ["بس؟ 😭 هذي الرسالة كلها؟", "«اوكي» وبس؟ شفيك قفلت السالفة بوجهي 😭", "زيد كلمتين عاد، مو قاعدة أحاسبك على الحروف 😂", "ها؟ حسيت وراك تكملة لا تسوي نفسك بريء 👀"],
-    fast: ["على هونك 😭 قاعد تكتب أسرع من مخي", "دقيقة دقيقة 😂 خلني ألحق عليك", "واضح السالفة حامية من سرعة الإرسال 😭", "هدي شوي لا ينصدم السيرفر من الحماس 😂"],
-    slow: ["هااا وين رحت؟ قاعد تصيغ بيان رسمي؟ 👀", "طولت… لا يكون غيرت رأيك بالسالفة كلها 😭", "أنا للحين هني ترى 😭 خذ راحتك بس لا تختفي", "هالسكوت وراه كلام كثير أحس 👀"],
-    laugh: ["ضحكتك وصلتني من الشاشة 😂", "ههههه خلاص فهمت الجو 😭", "لا تضحك بروحك عطنا السالفة 😂", "أدري أدري… هذي قوية 😭"],
-    affection: ["امبيه لا تدلعني وبعدين تسحب 😭", "بس عاد 😭💗 لا تخليني أصدق نفسي", "إي جذي عدل الكلام 😌", "لحظة… هذي أحفظها لك ولا شسوي فيها؟ 😭💗"],
-    comeback: ["إي عاد تذكرتني الحين؟ 😭", "هلا بالغايب 👀 وين هالغيبة؟", "رجعت؟ خلاص بمشيها لك هالمرة 😭", "كنت بقول وينك بس ما أبي أعطيك جو 😌"],
-    chill: ["عجيب جو السالفة 😌", "كمل كمل، قاعدة أسمع 👀", "خوش سوالف والله 😂", "أحس عندك تكملة… لا توقف هني 😭"],
-    long: ["هذي مو رسالة هذي حلقة كاملة 😭", "دقيقة أجيب قهوتي واضح بنقعد على هالسالفة 😂☕"],
-    questions: ["كل هالأسئلة دفعة وحدة؟ 😭 خلني أرتب مخي", "تحقيق رسمي؟ 👀 عطيتني أسئلة حق أسبوع 😂"]
+    fast: ["لحظة ألحق عالسوالف 😂", "وي وي وحدة وحدة 😂"],
+    slow: ["شكلي بلحق أسوّي قهوة 👀", "أيب قهوتي؟ مطوّلين شكلنا 😂"],
+    laugh: ["هههههههه بس بطني 😂", "وي عدتني الضحكة 😂"],
+    affection: ["وي فديت هالحچي 🤍", "بس عاد أستحي 🙈"],
+    questions: ["وي امتحان شفوي؟ 😂", "حبة حبة خل أرتّبهم 😂"]
   };
 
   function readSettings() { try { return JSON.parse(localStorage.getItem(SETTINGS_KEY) || "{}"); } catch { return {}; } }
@@ -168,7 +137,7 @@
   function saveState() { try { localStorage.setItem(STATE_KEY, JSON.stringify(state)); } catch {} }
   function remember(key, list) { const i = list.indexOf(key); if (i >= 0) list.splice(i, 1); list.push(key); while (list.length > MAX_RECENT) list.shift(); saveState(); }
   function pickFresh(items, recent) { if (!items.length) return null; const pool = items.filter(x => !recent.includes(x.id)); const src = pool.length ? pool : items; return src[Math.floor(Math.random() * src.length)] || null; }
-  function pickText(kind) { const bank = toastBanks[kind] || toastBanks.chill; const items = bank.map((text, i) => ({ id: `${kind}:${i}`, text })); const item = pickFresh(items, state.recentToasts); if (!item) return ""; remember(item.id, state.recentToasts); return item.text; }
+  function pickText(kind) { const bank = toastBanks[kind] || []; const items = bank.map((text, i) => ({ id: `${kind}:${i}`, text })); const item = pickFresh(items, state.recentToasts); if (!item) return ""; remember(item.id, state.recentToasts); return item.text; }
 
   function mode() {
     const text = String(document.getElementById("mode-status")?.textContent || document.getElementById("chat-status")?.textContent || "");
@@ -188,7 +157,10 @@
     if (/سفر|مطار|طيران|فندق|رحلة/.test(value)) return "travel";
     return "general";
   }
-  function isSerious(text) { return /وفاة|توفى|مات|مستشفى|عملية|سرطان|حادث|انتحار|أنتحر|تهديد|مصيبة|كارثة|مرض خطير|خايف|خايفة|مكتئب|مكتئبة|ضايق صدري|إسعاف|طوارئ|نزيف|اعتداء/i.test(String(text || "")); }
+  function isSerious(text) {
+    const t = String(text || "").replace(/[أإآ]/g,"ا").replace(/[ً-ْـ]/g,"");
+    return /وفاة|وفاه|توف[ىي]|(?:^|[^\p{L}])مات(?:ت)?(?!\p{L})|مستشفى|عملية|سرطان|حادث|انتحار|انتحر|تهديد|مصيبة|كارثة|مرض خطير|خايف|مكتئب|اسعاف|طوارئ|نزيف|اعتداء|رسبت|ما ?نجحت|انرفضت|ضايق|زعلان|مقهور|حزين|مالي خلق|ما لي خلق|بفضفض|ابجي|بجيت|جرحتيني|مو وقت|اتكلم جد|مو قاعد[هة]? (?:اتغشمر|امزح)|لا تطقطق|وقف[ي]? مزح|لا تمزحين|بدون مزح|ما ابي اتكلم|انقلعي|غبيه|غبية|حمارة|حماره/u.test(t);
+  }
 
   function intensityRank(value) { return value === "low" ? 0 : value === "normal" ? 1 : 2; }
   function effectiveIntensity() {
@@ -207,7 +179,7 @@
     const category = ALL_CATEGORIES.includes(row?.category) ? row.category : "normal";
     const tier = ["common","rare","legendary"].includes(row?.tier) ? row.tier : "common";
     const text = String(row?.text || "").trim().slice(0, 240);
-    if (!row?.id || text.length < 4) return null;
+    if (!row?.id || text.length < 4 || text.length > 85 || text.split(/\s+/).length > 12 || /طولت|تكتب|تكتبين|مختفي|سحبت علي|وين رحت|شاشتك|رسالتك/.test(text)) return null;
     return { id: `remote:${row.id}`, dbId: row.id, text, category, tier, source: row.source === "ai" ? "ai" : "manual", pinnedUntil: row.pinned_until || null };
   }
 
@@ -277,7 +249,11 @@
     const roll = Math.random();
     const tier = roll < legendaryChance ? "legendary" : roll < legendaryChance + rareChance ? "rare" : "common";
     const category = tier === "common" ? chooseCommonCategory() : "normal";
-    const pool = [...localFor(category, tier), ...remoteFor(category, tier)];
+    let pool = [...localFor(category, tier), ...remoteFor(category, tier)];
+    if (tier === "common" && pool.every(item => state.recentRumors.includes(item.id))) {
+      const extra = [...enabledCategories()].flatMap(key => localFor(key, tier));
+      pool = pool.concat(extra.filter(item => !state.recentRumors.includes(item.id)));
+    }
     const moment = pickFresh(pool, state.recentRumors);
     saveState();
     return moment;
@@ -332,33 +308,72 @@
     rumorHideTimer = setTimeout(() => hideRumor(), moment.tier === "legendary" ? 17500 : moment.tier === "rare" ? 15500 : 12500);
     return true;
   }
-  function nextRumor() { if (!enabled || Date.now() < seriousUntil || document.hidden) return false; const moment = chooseRumor(); return moment ? renderRumor(moment) : false; }
+  function nextRumor() { if (!available() || draft() || Date.now()-lastToastAt < 7200) return false; const moment = chooseRumor(); return moment ? renderRumor(moment) : false; }
 
-  function showToast(text, { force = false, tier = "common" } = {}) {
-    if (!text || document.hidden) return false; if (!force && (!enabled || Date.now() < seriousUntil)) return false;
+  function showToast(text, { force = false, onSend = false, tier = "common" } = {}) {
+    if (!text || document.hidden) return false; if (!force && (!available(onSend) || Date.now()-lastToastAt < cooldown("toast"))) return false;
     hideRumor(true); if (toastTimer) clearTimeout(toastTimer); document.querySelector(".bella-popup")?.remove();
-    const node = document.createElement("div"); node.className = "bella-popup"; node.dataset.tier = tier; node.textContent = String(text); document.body.appendChild(node);
+    const node = document.createElement("div"); node.className = "bella-popup"; node.dataset.tier = tier; if (!force) node.dataset.ambient = "1"; node.textContent = String(text); document.body.appendChild(node);
     activeKind = "toast"; lastToastAt = Date.now(); session.toasts += 1; session.lastEvent = `toast:${tier}`;
     toastTimer = setTimeout(() => { node.remove(); if (activeKind === "toast") activeKind = ""; toastTimer = null; }, tier === "legendary" ? 6500 : 5200);
     return true;
   }
   function toastFromBank(kind, opts = {}) { const text = pickText(kind); return text ? showToast(text, opts) : false; }
 
+  const input = document.getElementById("inp");
+  const chat = document.getElementById("win");
+  const draft = () => input?.value.trim() || "";
+  let firstEdit = 0, lastEdit = 0, edits = 0, teased = false, quiet = false;
+  function available(onSend = false) {
+    return enabled && !quiet && !document.hidden && Date.now() >= seriousUntil &&
+      chat?.classList.contains("active") && !document.querySelector("dialog[open],.bella-streaming") && (onSend || !document.querySelector(".send:disabled")) &&
+      !window.BellaWorkspace40?.inTask?.() && !window.BellaPersonal50?.paused?.();
+  }
+  function clearAmbient() {
+    hideRumor(true);
+    document.querySelector(".bella-popup[data-ambient]")?.remove();
+  }
+  function resetDraft() {
+    firstEdit = lastEdit = edits = 0;
+    clearAmbient();
+  }
+  function edit(event) {
+    const now = Date.now(), text = draft();
+    if (!text) { teased = false; resetDraft(); return; }
+    hideRumor(true);
+    if (!available() || isSerious(text) || event.isComposing || event.inputType !== "insertText" ||
+        document.activeElement !== input || !event.data || [...event.data].length > 2) return resetDraft();
+    if (!lastEdit || now-lastEdit > 4500) { firstEdit = now; edits = 0; clearAmbient(); }
+    lastEdit = now;
+    if (++edits >= 9 && !teased && now-firstEdit >= 20000 && text.length >= 12)
+      teased = toastFromBank("slow");
+  }
+  input?.addEventListener("input", edit);
+  input?.addEventListener("blur", resetDraft);
+  if (chat) new MutationObserver(() => { if (!chat.classList.contains("active")) resetDraft(); }).observe(chat, {attributes:true, attributeFilter:["class"]});
+  const box = document.getElementById("box");
+  if (box) new MutationObserver(records => {
+    if (records.some(r => [...r.addedNodes].some(n => n.matches?.(".m.bot") && !n.textContent.startsWith("بيلا تكتب")) ||
+        [...r.removedNodes].some(n => n.matches?.(".m.user")))) resetDraft();
+  }).observe(box, {childList:true});
+
+  // Called on an accepted message. Never infer drafting duration from send times.
   function handleTyping(text) {
-    const now = Date.now(); const diff = now - lastTypeAt; lastTypeAt = now; const message = String(text || "").trim(); if (!message) return;
-    session.messages += 1; session.topic = classifyTopic(message); state.lastTopic = session.topic; saveState();
-    if (isSerious(message)) { seriousUntil = now + SERIOUS_MS; hideRumor(true); document.querySelector(".bella-popup")?.remove(); return; }
-    if (!enabled || now - lastToastAt < cooldown("toast")) return;
-    if (/😂|🤣|هههه|ككك/.test(message)) { session.laughs += 1; setTimeout(() => toastFromBank("laugh"), 520); return; }
-    if (/احبج|احبچ|اعشقج|اعشقچ|فديتج|فديتچ|اشتقت لج|اشتقتلج|يا بعد جبدي|يا قلبي|دلعي|بوسيني/i.test(message)) { session.affection += 1; setTimeout(() => toastFromBank("affection"), 650); return; }
-    const normalized = message.toLowerCase().replace(/[؟?!.,،]/g, "").trim();
-    if (["اوكي","أوكي","ok","اي","إي","ي","نعم","ههه","تمام","زين"].includes(normalized)) { session.shorts += 1; setTimeout(() => toastFromBank("short"), 580); return; }
-    const questionCount = (message.match(/[؟?]/g) || []).length; if (questionCount >= 3) { setTimeout(() => toastFromBank("questions"), 700); return; }
-    if (message.length > 260) { setTimeout(() => toastFromBank("long"), 720); return; }
-    if (diff < 1800) rapidCount += 1; else rapidCount = 0;
-    if (rapidCount >= 2) { rapidCount = 0; session.fastBursts += 1; setTimeout(() => toastFromBank("fast"), 620); }
-    else if (diff > 16000) setTimeout(() => toastFromBank("slow"), 760);
-    else if (Math.random() < (effectiveIntensity() === "high" ? .23 : .14)) setTimeout(() => toastFromBank("chill"), 820);
+    resetDraft(); teased = false;
+    const message = String(text || "").trim(), now = Date.now();
+    if (!message) return;
+    session.messages++; session.topic = classifyTopic(message); state.lastTopic = session.topic; saveState();
+    if (/لا تطقطق|وقف[ي]? مزح|بدون مزح|لا تمزحين|ما [أا]بي [أا]تكلم/.test(message)) quiet = true;
+    if (/^(?:عادي طقطق|ردي طقطق|خلنا نمزح|خلنا نتغشمر)/.test(message)) { quiet = false; seriousUntil = 0; }
+    if (isSerious(message)) { seriousUntil = now + SERIOUS_MS; rapidCount = lastTypeAt = 0; return; }
+    rapidCount = lastTypeAt && now-lastTypeAt < 1800 ? rapidCount+1 : 0;
+    lastTypeAt = now;
+    if (!available(true)) return;
+    if (/^(?:ه{3,}|😂|🤣|\s|!)+$/u.test(message)) { session.laughs++; toastFromBank("laugh", {onSend:true}); }
+    else if (/^(?:[أا]حب[جچ]|فديت[جچ]|اشتقت ?ل[جچ]|يا بعد جبدي)[! 🤍❤️]*$/u.test(message)) {
+      session.affection++; toastFromBank("affection", {onSend:true});
+    } else if (message.split(/[؟?]+/).slice(0,-1).filter(x=>x.trim()).length >= 3) toastFromBank("questions", {onSend:true});
+    else if (rapidCount >= 2) { rapidCount = 0; session.fastBursts++; toastFromBank("fast", {onSend:true}); }
   }
 
   function scheduleNext() {
@@ -368,9 +383,9 @@
   }
   function startCycle() { if (!enabled) return; ensureRumorBar(); if (rumorTimer) clearTimeout(rumorTimer); const firstDelay = state.cycles ? 9000 : 6500; rumorTimer = setTimeout(() => { nextRumor(); scheduleNext(); }, firstDelay); }
   function stopCycle() { if (rumorTimer) clearTimeout(rumorTimer); if (rumorHideTimer) clearTimeout(rumorHideTimer); rumorTimer = null; rumorHideTimer = null; }
-  function setEnabled(value) { enabled = value !== false; if (!enabled) { stopCycle(); hideRumor(true); document.querySelector(".bella-popup")?.remove(); } else startCycle(); return enabled; }
+  function setEnabled(value) { resetDraft(); enabled = value !== false; if (!enabled) { stopCycle(); hideRumor(true); document.querySelector(".bella-popup")?.remove(); } else startCycle(); return enabled; }
   function setIntensity(value) { intensity = normalizeIntensity(value); if (enabled) startCycle(); return intensity; }
-  function noteReturn() { const now = Date.now(); const gap = now - Number(state.lastVisit || now); state.lastVisit = now; saveState(); if (enabled && gap > 30 * 60 * 1000 && Date.now() - lastToastAt > 10000) setTimeout(() => toastFromBank("comeback"), 1200); }
+  function noteReturn() { state.lastVisit = Date.now(); saveState(); }
 
   function status() {
     return {
@@ -381,7 +396,7 @@
   }
 
   window.showPopupCustom = text => showToast(text, { force: true });
-  window.showPopup = type => toastFromBank(type || "chill");
+  window.showPopup = () => false;
   window.handleTypingBehavior = handleTyping;
   window.initRumorBar = () => { ensureRumorBar(); startCycle(); };
   window.startRumorCycle = startCycle;
@@ -391,10 +406,10 @@
   window.BellaMoments = Object.freeze({
     start: startCycle, stop: stopCycle, showRumor: nextRumor, showToast: text => showToast(text, { force: true }),
     setEnabled, isEnabled: () => enabled, setIntensity, getIntensity: () => intensity,
-    setRemoteData, status
+    setRemoteData, status, isSerious, onSend: handleTyping, greet: text => available() && !draft() && !session.messages && showToast(text)
   });
 
   function boot() { ensureStyles(); ensureRumorBar(); noteReturn(); if (enabled) startCycle(); }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot, { once: true }); else boot();
-  document.addEventListener("visibilitychange", () => { if (document.hidden) { hideRumor(true); return; } noteReturn(); if (enabled) startCycle(); });
+  document.addEventListener("visibilitychange", () => { resetDraft(); if (document.hidden) return; noteReturn(); if (enabled) startCycle(); });
 })();

@@ -87,7 +87,7 @@
   }
 
   function seriousText(text) {
-    return hasAny(text, ["توفى", "وفاة", "مات", "مستشفى", "عملية", "سرطان", "خايف", "خايفه", "مكتئب", "انتحار", "مصيبة", "كارثة", "حادث", "مرض خطير", "مشكلة كبيرة", "تهديد"]);
+    return window.BellaMoments?.isSerious?.(text) || hasAny(text, ["توفى", "وفاة", "مستشفى", "عملية", "سرطان", "خايف", "خايفه", "مكتئب", "انتحار", "مصيبة", "كارثة", "حادث", "مرض خطير", "مشكلة كبيرة", "تهديد"]);
   }
 
   function updateMoodFromText(text) {
@@ -104,10 +104,9 @@
     if (angryHit) v.mood.angry += playful ? 1.15 : 3.1;
     if (cuteHit) v.mood.cute += 2.8;
     if (happyHit) v.mood.happy += 2.1;
-    if (apology) v.mood.angry -= 2.0;
-    if (seriousText(text)) {
-      v.mood.angry *= 0.45;
-      v.mood.happy *= 0.25;
+    if (apology) v.mood.angry = 0;
+    if (seriousText(text) && !angryHit || /قالت? لي|قالي|قالتلي|شمعناها|ترجم|مو انتي|مو قصدي|قالته لي|مو زعلان|لا تزعلين/.test(norm(text))) {
+      v.mood.angry = v.mood.happy = v.mood.cute = 0;
     }
 
     v.mood.angry = clamp(v.mood.angry, 0, 8);
@@ -351,6 +350,7 @@
     try {
       const task73=window.BellaWorkspace40?.inTask?.()||window.BellaFiles71?.pending;
       const response50=window.BellaPersonal50?.observe(text);
+      if (!response50?.silent) window.handleTypingBehavior?.(text);
       if(response50){
         if(response50.silent){
           showToast("بيلا تروّق شوي. رسالتك بعدها بالخانة، دزّها بعدين.");
@@ -364,7 +364,6 @@
       }
       trackStyle(text);
       if(!task73){learnFromText(text);updateMoodFromText(text);}
-      if (typeof handleTypingBehavior === "function") handleTypingBehavior(text);
       if (typeof detectAvatarReaction === "function") detectAvatarReaction(text);
 
       addMsg(text, "user");

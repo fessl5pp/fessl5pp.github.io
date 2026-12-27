@@ -159,6 +159,7 @@
     if (btn) btn.disabled = true;
     try {
       window.__bellaRemoveBasicTyping();
+      window.BellaMoments?.onSend?.(text);
       window.__bellaBasicAdd(text, 'user');
       if (input) input.value = '';
       window.__bellaBasicAdd('بيلا تكتب...', 'bot');
