@@ -42,7 +42,10 @@ assert.ok(sw.includes('/bella-moments.js?v=16') || sw.includes('/bella-moments.j
 assert.ok(moments.includes('window.BellaMoments'), 'moments module must expose one coordinated controller');
 assert.ok(moments.includes('rumorBanks') && moments.includes('toastBanks'), 'rumors and top-right comments must share the moments system');
 assert.ok(moments.includes('Date.now() < seriousUntil'), 'ambient jokes must pause during serious conversations');
-assert.ok(moments.includes('يقولون بيلا مسوية ملف سري حق أكثر كلمة تكتبها') && moments.includes('يقولون اللي يدخل بيلا كل يوم يصير من الربع'), 'favorite original rumor copy must stay in the upgraded deck');
+const deck = [...moments.matchAll(/m\("kw76-[^"]+", "([^"]+)"/g)].map(match=>match[1]);
+assert.ok(deck.length >= 30 && new Set(deck).size === deck.length, 'keep a varied local rumor deck');
+assert.ok(deck.every(line=>line.startsWith('يقولون ') && line.split(/\s+/).length<=12 && !/تكتبها|طولت|مختفي|ملف سري/.test(line)), 'short rumors must not invent user activity');
+assert.equal(deck.filter(line=>line.includes('بيلا')).length,deck.length/2,'balance Bella and general jokes');
 assert.ok(moments.includes('toast: 8500'), 'high-intensity top-right moments need a cooldown without feeling slow');
 assert.ok(moments.includes('rumorMin: 30000') && moments.includes('rumorJitter: 16000'), 'high-intensity rumors must run frequently with varied timing');
 
